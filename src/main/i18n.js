@@ -48,10 +48,11 @@ const it = {
   e_EACCES: 'Non ho il permesso di scrivere in questa cartella.', e_EPERM: 'Non ho il permesso di scrivere in questa cartella.',
   e_ENOSPC: 'Spazio su disco insufficiente.',
   trayConvert: 'Converti file…', trayAutostart: 'Avvia con il sistema', trayResetWarnings: 'Ripristina gli avvisi nascosti', trayHelp: 'Come si usa', trayQuit: 'Esci da MYSTICA',
-  trayTip: 'MYSTICA — seleziona un file e premi {shortcut}',
+  trayTip: 'MYSTICA — tieni Tab e fai clic destro su un file',
   pickTitle: 'Scegli i file da convertire',
   helpTitle: 'MYSTICA è attiva',
-  helpBody: 'Seleziona un file in Esplora file o sul Desktop e premi {shortcut}: il menù circolare compare accanto al cursore.\n\nLa scorciatoia è attiva solo in Esplora file e sul Desktop, quindi non interferisce con gli altri programmi.\n\nMYSTICA resta nella barra delle applicazioni (icona vicino all\'orologio).',
+  helpBody: 'In Esplora file o sul Desktop tieni premuto TAB e fai clic destro su un file: il menù circolare compare subito.\n\nPuoi poi lasciare Tab e cliccare la conversione che vuoi. Il clic destro normale e il tasto Tab da solo continuano a funzionare come sempre.\n\nMYSTICA resta nella barra delle applicazioni (icona vicino all\'orologio).',
+  helpBodyMac: 'Seleziona un file nel Finder e premi {shortcut}: il menù circolare compare accanto al cursore.',
 };
 
 const en = {
@@ -102,10 +103,11 @@ const en = {
   e_EACCES: 'No permission to write in this folder.', e_EPERM: 'No permission to write in this folder.',
   e_ENOSPC: 'Not enough disk space.',
   trayConvert: 'Convert files…', trayAutostart: 'Start with the system', trayResetWarnings: 'Reset hidden warnings', trayHelp: 'How to use', trayQuit: 'Quit MYSTICA',
-  trayTip: 'MYSTICA — select a file and press {shortcut}',
+  trayTip: 'MYSTICA — hold Tab and right-click a file',
   pickTitle: 'Choose the files to convert',
   helpTitle: 'MYSTICA is running',
-  helpBody: 'Select a file in File Explorer or on the Desktop and press {shortcut}: the radial menu appears next to the cursor.\n\nThe shortcut is only active in File Explorer and on the Desktop, so it does not interfere with other programs.\n\nMYSTICA stays in the system tray (icon near the clock).',
+  helpBody: 'In File Explorer or on the Desktop hold TAB and right-click a file: the radial menu appears immediately.\n\nYou can then release Tab and click the conversion you want. Normal right-click and the Tab key alone keep working as always.\n\nMYSTICA stays in the system tray (icon near the clock).',
+  helpBodyMac: 'Select a file in Finder and press {shortcut}: the radial menu appears next to the cursor.',
 };
 
 function dict(locale) { return String(locale || '').toLowerCase().startsWith('it') ? it : en; }

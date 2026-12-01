@@ -8,7 +8,8 @@ const selection = require('./selection');
 const { dict, fmt } = require('./i18n');
 
 const WIN_W = 900; const WIN_H = 700;
-const DEFAULT_SHORTCUT = 'Control+Q'; // attiva solo con Esplora file / Desktop in primo piano (Windows)
+// Windows: il gesto è Tab + clic destro (scorciatoia facoltativa in settings.json). macOS: scorciatoia.
+const DEFAULT_SHORTCUT = process.platform === 'darwin' ? 'Control+Q' : '';
 const KOFI_URL = 'https://ko-fi.com/P4P02BM5IS';
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
@@ -23,9 +24,24 @@ const RADIAL = 470;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
+// ---------- registro diagnostico (solo eventi dell'app, nessun contenuto dei file) ----------
+const logFile = () => path.join(app.getPath('userData'), 'mystica.log');
+function log(...a) {
+  const line = `${new Date().toISOString()} ${a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ')}\n`;
+  if (process.env.MYSTICA_DEBUG) process.stdout.write('[mystica] ' + line);
+  try {
+    const f = logFile();
+    if (fs.existsSync(f) && fs.statSync(f).size > 256 * 1024) fs.renameSync(f, f + '.old');
+    fs.appendFileSync(f, line);
+  } catch { /* */ }
+}
+
 // ---------- impostazioni ----------
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
-function loadSettings() { try { settings = { ...settings, ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) }; } catch { /* predefinite */ } }
+function loadSettings() {
+  try { settings = { ...settings, ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) }; } catch { /* predefinite */ }
+  if (isWin && settings.shortcut === 'Control+Q') settings.shortcut = ''; // predefinita della 1.1.0, sostituita dal gesto
+}
 function saveSettings() { try { fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2)); } catch { /* */ } }
 
 // ---------- finestra del menù ----------
@@ -77,13 +93,13 @@ async function openMenu(files) {
   win.setAlwaysOnTop(true, 'screen-saver');
 }
 
-const debug = (...a) => { if (process.env.MYSTICA_DEBUG) console.log('[mystica]', ...a); };
+const debug = (...a) => log(...a);
 
 async function trigger(physPoint, { useForeground = false, pickIfEmpty = false, fromShortcut = false } = {}) {
   if (state !== 'hidden') return;
   let files = await selection.getSelection(physPoint || { x: 0, y: 0 }, useForeground);
   if (files === null) { if (fromShortcut) { setShortcut(false); return; } files = []; } // scorciatoia fuori da Esplora file: ignora
-  debug('trigger', physPoint, files);
+  log('selezione', files === null ? 'fuori da Esplora file' : files.length + ' file');
   if (!files.length && pickIfEmpty) files = await pickFiles();
   if (files.length) await openMenu(files);
 }
@@ -97,7 +113,7 @@ async function pickFiles() {
 let shortcutOn = false;
 function onShortcut() { debug('shortcut'); trigger(null, { useForeground: true, pickIfEmpty: true, fromShortcut: true }).catch(() => {}); }
 function setShortcut(on) {
-  if (on === shortcutOn) return;
+  if (!settings.shortcut || on === shortcutOn) return;
   try {
     if (on) shortcutOn = globalShortcut.register(settings.shortcut, onShortcut);
     else { globalShortcut.unregister(settings.shortcut); shortcutOn = false; }
@@ -105,6 +121,7 @@ function setShortcut(on) {
   debug('shortcut', settings.shortcut, shortcutOn ? 'attiva' : 'spenta');
 }
 function shortcutLabel() {
+  if (!settings.shortcut) return '';
   return settings.shortcut.split('+').map((k) => (isMac ? ({ Control: '⌃', Shift: '⇧', Alt: '⌥', Command: '⌘' }[k] || k) : ({ Control: 'Ctrl' }[k] || k))).join(isMac ? '' : ' + ');
 }
 
@@ -138,7 +155,7 @@ async function htmlToPdf(htmlFile, outFile) {
 function buildTray() {
   const img = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'tray.png'));
   tray = new Tray(img);
-  tray.setToolTip(fmt(T.trayTip, { shortcut: shortcutLabel() }));
+  tray.setToolTip(T.trayTip);
   const refresh = () => tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'MYSTICA ' + app.getVersion(), enabled: false },
     { type: 'separator' },
@@ -157,7 +174,7 @@ function buildTray() {
 }
 
 async function showHelp() {
-  await dialog.showMessageBox({ type: 'info', title: 'MYSTICA', message: T.helpTitle, detail: fmt(T.helpBody, { shortcut: shortcutLabel() }), buttons: ['OK'], icon: nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'icon-256.png')) });
+  await dialog.showMessageBox({ type: 'info', title: 'MYSTICA', message: T.helpTitle, detail: fmt(isMac ? T.helpBodyMac : T.helpBody, { shortcut: shortcutLabel() }), buttons: ['OK'], icon: nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'icon-256.png')) });
 }
 
 // ---------- IPC ----------
@@ -231,6 +248,9 @@ app.whenReady().then(async () => {
   // Windows: la scorciatoia è registrata solo mentre Esplora file o il Desktop sono in primo piano.
   const contextual = selection.start();
   selection.events.on('foreground', (on) => setShortcut(on));
+  selection.events.on('log', (m) => log('helper:', m));
+  selection.events.on('gesture', (p) => { log('gesto', p); setTimeout(() => trigger(p).catch((e) => log('errore gesto', String(e))), 60); });
+  log('avvio', app.getVersion(), 'componente nativo:', contextual);
   if (!contextual) setShortcut(true);
   startClickWatcher();
 

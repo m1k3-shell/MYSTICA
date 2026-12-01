@@ -1,7 +1,7 @@
 <p align="center"><img src="build/icon.png" width="140" alt="MYSTICA"></p>
 <h1 align="center">MYSTICA</h1>
 <p align="center"><b>Convertitore universale di file per Windows e macOS, con menù circolare.</b><br>
-Seleziona un file e premi <kbd>Ctrl</kbd> + <kbd>Q</kbd>: scegli il formato, il file convertito compare nella stessa cartella.</p>
+Tieni premuto <kbd>Tab</kbd> e fai clic destro su un file: scegli il formato, il file convertito compare nella stessa cartella.</p>
 
 <p align="center"><a href="https://ko-fi.com/P4P02BM5IS"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Sostieni MYSTICA su Ko-fi"></a></p>
 
@@ -10,13 +10,15 @@ Seleziona un file e premi <kbd>Ctrl</kbd> + <kbd>Q</kbd>: scegli il formato, il 
 ## Come si usa
 
 1. Avvia MYSTICA: resta in silenzio nella barra di sistema (icona vicino all'orologio).
-2. In Esplora file (o sul Desktop) **seleziona un file** e premi **Ctrl + Q**.
-3. Compare il menù circolare accanto al cursore con i formati principali: clicca la conversione che vuoi.
+2. In Esplora file (o sul Desktop) **tieni premuto Tab e fai clic destro** su un file.
+3. Compare subito il menù circolare con i formati principali: puoi lasciare Tab e cliccare la conversione che vuoi.
    Lo spicchio **+** apre il pannello completo con tutti i formati, la compressione e i formati social.
 4. Il file convertito viene salvato **accanto all'originale**. Un clic in un punto qualsiasi dello schermo (o <kbd>Esc</kbd>) chiude MYSTICA.
 
-Su Windows la scorciatoia è registrata **solo mentre Esplora file o il Desktop sono in primo piano**: negli altri programmi Ctrl + Q continua a fare quello che ha sempre fatto. Se non c'è nessun file selezionato si apre la finestra di scelta del file.
-Per usare un'altra combinazione modifica `shortcut` in `%APPDATA%MYSTICAsettings.json` (es. `"Control+Shift+Space"`) e riavvia.
+Il gesto vale solo in Esplora file e sul Desktop. Il clic destro normale e il tasto Tab da solo continuano a funzionare come sempre; Alt+Tab, Ctrl+Tab e Shift+Tab non vengono toccati.
+Dal menù dell'icona nella barra di sistema puoi anche scegliere **Converti file…**. Chi preferisce la tastiera può impostare una scorciatoia in `%APPDATA%MYSTICAsettings.json` (es. `"shortcut": "Control+Shift+Space"`): sarà attiva solo con Esplora file o il Desktop in primo piano.
+
+Se qualcosa non funziona, `%APPDATA%MYSTICAmystica.log` registra gli eventi dell'app (mai il contenuto dei file).
 
 ## Cosa converte
 
@@ -80,7 +82,7 @@ npm test         # prova il motore: ~65 conversioni + verifica che gli originali
 npm run dist:win # crea installer e versione portable in dist/
 ```
 
-Struttura: `src/main/engine` (motore: immagini con libvips/sharp, video e audio con FFmpeg, PDF con pdf.js e pdf-lib, documenti con Chromium/mammoth/LibreOffice), `src/main` (app Electron, gesto, selezione), `src/renderer` (menù circolare), `native/win` (lettura della selezione di Esplora file e rilevamento della finestra in primo piano).
+Struttura: `src/main/engine` (motore: immagini con libvips/sharp, video e audio con FFmpeg, PDF con pdf.js e pdf-lib, documenti con Chromium/mammoth/LibreOffice), `src/main` (app Electron, gesto, selezione), `src/renderer` (menù circolare), `native/win` (gesto Tab + clic destro, lettura della selezione di Esplora file).
 
 ## Licenza
 

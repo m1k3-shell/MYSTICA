@@ -1,6 +1,6 @@
 'use strict';
 // Selezione corrente di Esplora file / Finder (sola lettura) e, su Windows,
-// evento «Esplora file / Desktop in primo piano» fornito dal componente nativo.
+// eventi «Tab + clic destro» e «Esplora file / Desktop in primo piano» dal componente nativo.
 const { spawn, execFile } = require('child_process');
 const { EventEmitter } = require('events');
 const path = require('path');
@@ -30,7 +30,9 @@ function startHelper() {
       const line = buffer.slice(0, i).trim(); buffer = buffer.slice(i + 1);
       if (!line.startsWith(MARK)) continue;
       const body = line.slice(MARK.length);
-      if (body === 'READY' || body.startsWith('ERR ')) continue;
+      if (body === 'READY') { events.emit('log', 'componente nativo pronto'); continue; }
+      if (body.startsWith('LOG ')) { events.emit('log', body.slice(4)); continue; }
+      if (body.startsWith('GESTURE ')) { const [, x, y, item] = body.split(' '); events.emit('gesture', { x: +x, y: +y, item: item === '1' }); continue; }
       if (body.startsWith('FG ')) { events.emit('foreground', body.endsWith('1')); continue; }
       const w = waiters.shift();
       if (w) { try { w(JSON.parse(body)); } catch { w([]); } }
@@ -40,6 +42,7 @@ function startHelper() {
   proc.on('exit', () => {
     proc = null; buffer = ''; waiters.splice(0).forEach((w) => w([]));
     if (stopped) return;
+    events.emit('log', 'componente nativo terminato');
     events.emit('foreground', true); // senza componente la scorciatoia resta sempre attiva
     if (restarts++ < 5) setTimeout(startHelper, 1000);
   });
