@@ -27,9 +27,9 @@ const NEEDS_APP = (src, t) => (/\.(md|txt|html|fb2|epub)$/.test(src) && ['pdf', 
   if (sysFont) await fsp.copyFile(sysFont, f('font.ttf'));
 
   const jobs = [];
-  const all = (src) => F.targetsFor(path.extname(src).slice(1), { width: 640, height: 480 }).groups.flatMap((g) => g.items);
   for (const src of ['img.png', 'foto.jpg', 'logo.svg', 'clip.mp4', 'suono.wav', 'libro.md', ...(sysFont ? ['font.ttf'] : [])]) {
-    for (const t of [...new Set(all(src))]) jobs.push([src, t]);
+    const seen = await engine.inspect([f(src)]); // gli stessi bersagli che vede l'utente
+    for (const t of [...new Set(seen.targets.groups.flatMap((g) => g.items))]) jobs.push([src, t]);
   }
 
   const before = {};

@@ -1,5 +1,5 @@
 'use strict';
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 let ffmpegPath = require('ffmpeg-static');
 if (ffmpegPath) ffmpegPath = ffmpegPath.replace('app.asar', 'app.asar.unpacked');
@@ -81,4 +81,29 @@ function decodeToPng(file) {
   });
 }
 
-module.exports = { probe, run, decodeToPng, get path() { return ffmpegPath; } };
+// Codificatori necessari per ciascun formato: il binario di FFmpeg cambia da una piattaforma all'altra,
+// quindi si propongono solo i formati che quello installato sa davvero scrivere.
+const NEEDS = {
+  mp4: 'libx264', mov: 'libx264', mkv: 'libx264', m4v: 'libx264', flv: 'libx264', '3gp': 'libx264', ts: 'libx264', m2ts: 'libx264', f4v: 'libx264',
+  webm: 'libvpx-vp9', ogv: 'libtheora', avi: 'mpeg4', wmv: 'wmv2', asf: 'wmv2', mpg: 'mpeg2video', vob: 'mpeg2video',
+  mp3: 'libmp3lame', ogg: 'libvorbis', oga: 'libvorbis', opus: 'libopus', spx: 'libspeex', wma: 'wmav2', ac3: 'ac3', mp2: 'mp2',
+  m4a: 'aac', aac: 'aac', m4r: 'aac', flac: 'flac', mka: 'flac', caf: 'alac', wv: 'wavpack', tta: 'tta', au: 'pcm_mulaw',
+};
+let encoderSet = null;
+function encoders() {
+  if (encoderSet) return encoderSet;
+  encoderSet = new Set();
+  try {
+    const r = spawnSync(ffmpegPath, ['-hide_banner', '-encoders'], { windowsHide: true, encoding: 'utf8', timeout: 15000 });
+    for (const line of String(r.stdout || '').split(/\r?\n/)) { const m = /^\s*[VAS][\w.]{5}\s+(\S+)/.exec(line); if (m) encoderSet.add(m[1]); }
+  } catch { /* elenco non disponibile */ }
+  return encoderSet;
+}
+/** true se FFmpeg può scrivere questo formato (o se l'elenco dei codificatori non è leggibile). */
+function canWrite(ext) {
+  const need = NEEDS[ext];
+  const set = encoders();
+  return !need || set.size === 0 || set.has(need);
+}
+
+module.exports = { probe, run, decodeToPng, canWrite, get path() { return ffmpegPath; } };

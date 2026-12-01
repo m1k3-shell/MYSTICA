@@ -23,7 +23,12 @@ async function inspectOne(file) {
   if (category === 'image') info = await image.quickInfo(file, ext);
   else if (isMedia(category)) info = await ff.probe(file);
   const st = await fsp.stat(file);
-  return { path: file, name: path.basename(file), ext, category, size: st.size, info, targets: targetsFor(ext, info) };
+  const targets = targetsFor(ext, info);
+  if (isMedia(category)) { // solo i formati che il motore di questa piattaforma sa scrivere
+    targets.groups = targets.groups.map((g) => ({ id: g.id, items: g.items.filter((t) => ff.canWrite(t)) })).filter((g) => g.items.length);
+    targets.main = targets.main.filter((t) => ff.canWrite(t));
+  }
+  return { path: file, name: path.basename(file), ext, category, size: st.size, info, targets };
 }
 
 /** Descrive i file selezionati e le azioni possibili (comuni a tutti). */
