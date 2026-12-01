@@ -52,8 +52,8 @@ const GLYPHS = {
 };
 function defs() {
   return s('defs', {},
-    s('linearGradient', { id: 'hot', x1: 0, y1: 0, x2: 1, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#ff5fd2' }), s('stop', { offset: 1, 'stop-color': '#ff9a3d' })),
-    s('linearGradient', { id: 'prog', x1: 0, y1: 0, x2: 1, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#38e1e8' }), s('stop', { offset: 1, 'stop-color': '#8f6bff' })));
+    s('linearGradient', { id: 'hot', x1: 0, y1: 0, x2: 1, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#C8FF1A' }), s('stop', { offset: 1, 'stop-color': '#C8FF1A' })),
+    s('linearGradient', { id: 'prog', x1: 0, y1: 0, x2: 1, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#C8FF1A' }), s('stop', { offset: 1, 'stop-color': '#C8FF1A' })));
 }
 /** items: [{ label, glyph?, special?, onPick }] — hub: elemento centrale */
 function radial(items, hub, extra) {

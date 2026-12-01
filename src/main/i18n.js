@@ -48,11 +48,10 @@ const it = {
   e_EACCES: 'Non ho il permesso di scrivere in questa cartella.', e_EPERM: 'Non ho il permesso di scrivere in questa cartella.',
   e_ENOSPC: 'Spazio su disco insufficiente.',
   trayConvert: 'Converti file…', trayAutostart: 'Avvia con il sistema', trayResetWarnings: 'Ripristina gli avvisi nascosti', trayHelp: 'Come si usa', trayQuit: 'Esci da MYSTICA',
-  trayTip: 'MYSTICA — Alt + tieni premuto il tasto destro su un file',
+  trayTip: 'MYSTICA — seleziona un file e premi {shortcut}',
   pickTitle: 'Scegli i file da convertire',
   helpTitle: 'MYSTICA è attiva',
-  helpBody: 'Seleziona un file, tieni premuto ALT e tieni premuto il tasto destro del mouse per un istante: comparirà il menù circolare.\n\nScorciatoia alternativa: {shortcut} sul file selezionato.\n\nMYSTICA resta nella barra delle applicazioni (icona vicino all\'orologio).',
-  macPerm: 'Per rilevare ALT + tasto destro, macOS richiede il permesso «Accessibilità» (Impostazioni di Sistema → Privacy e sicurezza → Accessibilità). Abilita MYSTICA e riavviala.',
+  helpBody: 'Seleziona un file in Esplora file o sul Desktop e premi {shortcut}: il menù circolare compare accanto al cursore.\n\nLa scorciatoia è attiva solo in Esplora file e sul Desktop, quindi non interferisce con gli altri programmi.\n\nMYSTICA resta nella barra delle applicazioni (icona vicino all\'orologio).',
 };
 
 const en = {
@@ -103,11 +102,10 @@ const en = {
   e_EACCES: 'No permission to write in this folder.', e_EPERM: 'No permission to write in this folder.',
   e_ENOSPC: 'Not enough disk space.',
   trayConvert: 'Convert files…', trayAutostart: 'Start with the system', trayResetWarnings: 'Reset hidden warnings', trayHelp: 'How to use', trayQuit: 'Quit MYSTICA',
-  trayTip: 'MYSTICA — Alt + hold the right mouse button on a file',
+  trayTip: 'MYSTICA — select a file and press {shortcut}',
   pickTitle: 'Choose the files to convert',
   helpTitle: 'MYSTICA is running',
-  helpBody: 'Select a file, hold ALT and hold the right mouse button for a moment: the radial menu appears.\n\nAlternative shortcut: {shortcut} on the selected file.\n\nMYSTICA stays in the system tray (icon near the clock).',
-  macPerm: 'To detect ALT + right button, macOS needs the “Accessibility” permission (System Settings → Privacy & Security → Accessibility). Enable MYSTICA and restart it.',
+  helpBody: 'Select a file in File Explorer or on the Desktop and press {shortcut}: the radial menu appears next to the cursor.\n\nThe shortcut is only active in File Explorer and on the Desktop, so it does not interfere with other programs.\n\nMYSTICA stays in the system tray (icon near the clock).',
 };
 
 function dict(locale) { return String(locale || '').toLowerCase().startsWith('it') ? it : en; }

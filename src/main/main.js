@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, dialog, globalShortcut, nativeImage, systemPreferences } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, dialog, globalShortcut, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -8,9 +8,7 @@ const selection = require('./selection');
 const { dict, fmt } = require('./i18n');
 
 const WIN_W = 900; const WIN_H = 700;
-const HOLD_MS = 500;          // quanto tenere premuto ALT + tasto destro
-const MOVE_TOLERANCE = 14;    // px: oltre, è un trascinamento e non si apre il menù
-const SHORTCUT = 'Alt+Shift+M';
+const DEFAULT_SHORTCUT = 'Control+Q'; // attiva solo con Esplora file / Desktop in primo piano (Windows)
 const KOFI_URL = 'https://ko-fi.com/P4P02BM5IS';
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
@@ -19,8 +17,7 @@ let win = null; let tray = null; let T = {};
 let state = 'hidden';         // hidden | menu | busy | done
 let session = null;           // { files:[...] }
 let abort = null;
-let settings = { muted: [], firstRun: true };
-let hookOk = false;
+let settings = { muted: [], firstRun: true, shortcut: DEFAULT_SHORTCUT };
 let anchor = null;             // punto in cui è stato aperto il menù
 const RADIAL = 470;
 
@@ -82,9 +79,10 @@ async function openMenu(files) {
 
 const debug = (...a) => { if (process.env.MYSTICA_DEBUG) console.log('[mystica]', ...a); };
 
-async function trigger(physPoint, { useForeground = false, pickIfEmpty = false } = {}) {
+async function trigger(physPoint, { useForeground = false, pickIfEmpty = false, fromShortcut = false } = {}) {
   if (state !== 'hidden') return;
   let files = await selection.getSelection(physPoint || { x: 0, y: 0 }, useForeground);
+  if (files === null) { if (fromShortcut) { setShortcut(false); return; } files = []; } // scorciatoia fuori da Esplora file: ignora
   debug('trigger', physPoint, files);
   if (!files.length && pickIfEmpty) files = await pickFiles();
   if (files.length) await openMenu(files);
@@ -95,35 +93,34 @@ async function pickFiles() {
   return r.canceled ? [] : r.filePaths;
 }
 
-// ---------- ALT + tasto destro tenuto premuto ----------
-function startHook(nativeGesture) {
-  let uIOhook; let UiohookKey;
-  try { ({ uIOhook, UiohookKey } = require('uiohook-napi')); } catch (e) { console.error('hook non disponibile:', e.message); return; }
-  let timer = null; let origin = null; let altDown = false;
-  const isAlt = (e) => e.keycode === UiohookKey.Alt || e.keycode === UiohookKey.AltRight;
-  const disarm = () => { if (timer) { clearTimeout(timer); timer = null; } origin = null; };
-  const toDip = (p) => (isWin ? screen.screenToDipPoint(p) : p);
+// ---------- scorciatoia ----------
+let shortcutOn = false;
+function onShortcut() { debug('shortcut'); trigger(null, { useForeground: true, pickIfEmpty: true, fromShortcut: true }).catch(() => {}); }
+function setShortcut(on) {
+  if (on === shortcutOn) return;
+  try {
+    if (on) shortcutOn = globalShortcut.register(settings.shortcut, onShortcut);
+    else { globalShortcut.unregister(settings.shortcut); shortcutOn = false; }
+  } catch (e) { console.error('scorciatoia:', e.message); shortcutOn = false; }
+  debug('shortcut', settings.shortcut, shortcutOn ? 'attiva' : 'spenta');
+}
+function shortcutLabel() {
+  return settings.shortcut.split('+').map((k) => (isMac ? ({ Control: '⌃', Shift: '⇧', Alt: '⌥', Command: '⌘' }[k] || k) : ({ Control: 'Ctrl' }[k] || k))).join(isMac ? '' : ' + ');
+}
 
+// ---------- clic in un punto qualsiasi dello schermo → il menù scompare ----------
+function startClickWatcher() {
+  let uIOhook;
+  try { ({ uIOhook } = require('uiohook-napi')); } catch (e) { console.error('hook non disponibile:', e.message); return; }
+  const toDip = (p) => (isWin ? screen.screenToDipPoint(p) : p);
   uIOhook.on('mousedown', (e) => {
-    debug('mousedown', e.button, e.altKey, e.x, e.y, state);
-    if (!nativeGesture && e.button === 2 && (e.altKey || altDown) && state === 'hidden') {
-      disarm();
-      origin = { x: e.x, y: e.y };
-      timer = setTimeout(() => { const p = origin; disarm(); if (p) trigger(p).catch(() => {}); }, HOLD_MS);
-      return;
-    }
-    // clic in un punto qualsiasi dello schermo → il menù scompare
     if ((state === 'menu' || state === 'done') && win) {
       const p = toDip({ x: e.x, y: e.y }); const b = win.getBounds();
       const inside = p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
       if (!inside) hide();
     }
   });
-  uIOhook.on('mouseup', (e) => { debug('mouseup', e.button, state); if (e.button === 2) disarm(); });
-  uIOhook.on('mousemove', (e) => { if (origin && Math.hypot(e.x - origin.x, e.y - origin.y) > MOVE_TOLERANCE) disarm(); });
-  uIOhook.on('keydown', (e) => { if (isAlt(e)) altDown = true; });
-  uIOhook.on('keyup', (e) => { if (isAlt(e)) { altDown = false; disarm(); } });
-  try { uIOhook.start(); hookOk = true; } catch (e) { console.error('hook non avviato:', e.message); }
+  try { uIOhook.start(); } catch (e) { console.error('hook non avviato:', e.message); }
   app.on('will-quit', () => { try { uIOhook.stop(); } catch { /* */ } });
 }
 
@@ -141,7 +138,7 @@ async function htmlToPdf(htmlFile, outFile) {
 function buildTray() {
   const img = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'tray.png'));
   tray = new Tray(img);
-  tray.setToolTip(T.trayTip);
+  tray.setToolTip(fmt(T.trayTip, { shortcut: shortcutLabel() }));
   const refresh = () => tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'MYSTICA ' + app.getVersion(), enabled: false },
     { type: 'separator' },
@@ -160,10 +157,7 @@ function buildTray() {
 }
 
 async function showHelp() {
-  const shortcut = isMac ? '⌥⇧M' : 'Alt + Shift + M';
-  const hold = fmt(T.helpBody, { shortcut });
-  const detail = isMac && !hookOk ? `${hold}\n\n${T.macPerm}` : hold;
-  await dialog.showMessageBox({ type: 'info', title: 'MYSTICA', message: T.helpTitle, detail, buttons: ['OK'], icon: nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'icon-256.png')) });
+  await dialog.showMessageBox({ type: 'info', title: 'MYSTICA', message: T.helpTitle, detail: fmt(T.helpBody, { shortcut: shortcutLabel() }), buttons: ['OK'], icon: nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'icon-256.png')) });
 }
 
 // ---------- IPC ----------
@@ -234,11 +228,11 @@ app.whenReady().then(async () => {
   createWindow();
   const refreshTray = buildTray();
   registerIpc(refreshTray);
-  const nativeGesture = selection.start({ holdMs: HOLD_MS, tolerance: MOVE_TOLERANCE });
-  selection.events.on('hold', (p) => { debug('hold', p); setTimeout(() => trigger(p).catch(() => {}), 40); });
-  if (isMac) { try { systemPreferences.isTrustedAccessibilityClient(true); } catch { /* */ } }
-  startHook(nativeGesture);
-  globalShortcut.register(SHORTCUT, () => trigger(null, { useForeground: true, pickIfEmpty: true }).catch(() => {}));
+  // Windows: la scorciatoia è registrata solo mentre Esplora file o il Desktop sono in primo piano.
+  const contextual = selection.start();
+  selection.events.on('foreground', (on) => setShortcut(on));
+  if (!contextual) setShortcut(true);
+  startClickWatcher();
 
   if (process.env.MYSTICA_OPEN) { // uso interno: apre subito il menù su un file (prove)
     win.webContents.once('did-finish-load', async () => {
