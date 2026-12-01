@@ -14,5 +14,5 @@ contextBridge.exposeInMainWorld('mystica', {
   fit: (big) => ipcRenderer.send('mystica:fit', !!big),
   mute: (ids) => ipcRenderer.send('mystica:mute', ids),
   reveal: (p) => ipcRenderer.send('mystica:reveal', p),
-  libreOffice: () => ipcRenderer.send('mystica:libreoffice'),
+  tool: (name) => ipcRenderer.send('mystica:tool', String(name)),
 });

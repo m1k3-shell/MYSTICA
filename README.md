@@ -22,18 +22,28 @@ Se qualcosa non funziona, `%APPDATA%MYSTICAmystica.log` registra gli eventi dell
 
 ## Cosa converte
 
+Oltre 300 combinazioni verificate automaticamente a ogni versione (`npm test`).
+
 | Tipo | In ingresso | In uscita |
 |---|---|---|
-| Immagini | JPG, PNG, WEBP, AVIF, GIF, TIFF, BMP, ICO, SVG, HEIC, TGA, PSD, JP2, DDS, EXR, HDR… | JPG, PNG, WEBP, AVIF, GIF, TIFF, BMP, ICO, TGA, PDF |
-| Video | MP4, MOV, MKV, WEBM, AVI, WMV, FLV, M4V, MPG, 3GP, TS, MTS, OGV, VOB… | MP4, MOV, MKV, WEBM, AVI, WMV, FLV, M4V, OGV, GIF + solo audio |
-| Audio | MP3, WAV, FLAC, M4A, AAC, OGG, OPUS, WMA, AIFF, AMR, AC3… | MP3, WAV, FLAC, M4A, AAC, OGG, OPUS, AIFF, WMA, AC3 |
-| Documenti | TXT, MD, HTML, DOCX, DOC¹, ODT¹, RTF¹, EPUB | PDF, DOCX, HTML, MD, TXT, EPUB, ODT¹, RTF¹ |
-| PDF | PDF | JPG, PNG, WEBP, TIFF (una per pagina), DOCX, TXT, HTML, MD |
-| Fogli e presentazioni¹ | XLSX, XLS, ODS, PPTX, PPT, ODP | PDF, XLSX, ODS, CSV, HTML, PPTX, ODP |
+| Immagini | JPG, PNG, WEBP, AVIF, GIF, TIFF, BMP, ICO, SVG, HEIC/HEIF, TGA, PSD, DDS, EXR, HDR, JP2, JXL, QOI, PCX, XCF e decine di formati storici | JPG, PNG, WEBP, AVIF, GIF, TIFF, BMP, ICO, TGA, PSD, DDS, CUR, HDR, EXR, JP2, JXL, QOI, JFIF, JPE, JIF, JFI, PCX, PPM, PGM, PBM, PNM, PAM, PFM, WBMP, XPM, XBM, SGI, RAS, SUN, RGB, RGBA, RGBO, YUV, UYVY, MAP, PAL, PDB, PICON, G3, G4, FAX, JPS, PCT, PCD, OTB, PGX, SIX, FTS, MNG, VIFF, XV, MTV, RGF, IPL, VIPS, HRZ, PALM |
+| Vettoriale e CAD | SVG, immagini (vettorializzate) | SVG, EPS, PS, AI, DXF, PDF vettoriale da SVG, EMF³, WMF³, PLT³ |
+| Video | MP4, MOV, MKV, WEBM, AVI, WMV, FLV, M4V, MPG, 3GP, TS, MTS, OGV, VOB… | MP4, MOV, MKV, WEBM, AVI, WMV, FLV, M4V, OGV, MPG, 3GP, TS, M2TS, VOB, ASF, F4V, GIF + solo audio |
+| Audio | MP3, WAV, FLAC, M4A, AAC, OGG, OPUS, WMA, AIFF, AMR, AC3… | MP3, WAV, FLAC, M4A, AAC, OGG, OPUS, AIFF, WMA, AC3, MP2, M4R, MKA, CAF, AU, WV, TTA, W64, OGA, SPX |
+| Documenti | TXT, MD, HTML, DOCX, DOC¹, ODT¹, RTF¹, DOCM¹, DOT¹… | PDF, DOCX, HTML, MD, TXT, immagini (una per pagina), ODT¹, RTF¹, DOC¹, DOCM¹, DOTX¹, DOT¹, OTT¹, FODT¹, SXW¹ |
+| Ebook | EPUB, FB2, MOBI², AZW3², LRF², PDB²… | EPUB, FB2, MOBI², AZW3², LRF², PDB², RB², SNB², TCR² |
+| PDF (e AI) | PDF, AI | JPG, PNG, WEBP, TIFF (una per pagina), DOCX, TXT, HTML, MD, EPUB, FB2, ODT¹, RTF¹ |
+| Fogli e presentazioni¹ | XLSX, XLS, ODS, PPTX, PPT, ODP… | PDF, XLSX, XLS, ODS, CSV, HTML, PPTX, PPT, ODP, immagini |
+| Font | TTF, OTF, WOFF, WOFF2, EOT | TTF, WOFF, WOFF2, EOT, SVG |
 | Dati | JSON, YAML, CSV, TSV | JSON, YAML, CSV, TSV, XLSX¹, PDF¹ |
 | Qualsiasi file | tutto | ZIP |
 
-¹ richiede [LibreOffice](https://www.libreoffice.org/) (gratuito): se è installato MYSTICA lo usa da solo, altrimenti te lo propone quando serve.
+Le immagini si possono anche incorporare a piena qualità in PDF, DOCX, HTML, EPUB e FB2.
+
+Alcuni formati usano programmi gratuiti esterni: se sono installati MYSTICA li usa da solo, altrimenti te li propone quando servono.
+¹ [LibreOffice](https://www.libreoffice.org/) · ² [Calibre](https://calibre-ebook.com/) · ³ [Inkscape](https://inkscape.org/)
+
+Non supportati (nessun motore libero affidabile): scrittura HEIC, JBIG, XWD, XPS/OXPS, DJVU, ABW, KWD, AW, SK/SK1, FIG, CGM.
 
 **Compressione** — immagini (JPG, PNG, WEBP, AVIF, TIFF), video e audio, con livelli *Senza perdita / Leggera / Bilanciata / Massima*. Se il file compresso non risulta più leggero, MYSTICA non crea nulla e te lo dice.
 
@@ -78,11 +88,11 @@ MYSTICA è gratuito e open source. Se ti è utile puoi offrirmi un caffè: dal p
 npm install
 npm run helper   # solo Windows: compila il componente nativo (native/win/helper.cs)
 npm start        # avvia l'app
-npm test         # prova il motore: ~65 conversioni + verifica che gli originali restino identici
+npm test         # prova il motore: tutte le conversioni dichiarate + verifica che gli originali restino identici
 npm run dist:win # crea installer e versione portable in dist/
 ```
 
-Struttura: `src/main/engine` (motore: immagini con libvips/sharp, video e audio con FFmpeg, PDF con pdf.js e pdf-lib, documenti con Chromium/mammoth/LibreOffice), `src/main` (app Electron, gesto, selezione), `src/renderer` (menù circolare), `native/win` (gesto Tab + clic destro, lettura della selezione di Esplora file).
+Struttura: `src/main/engine` (motore: immagini con libvips/sharp e ImageMagick WASM, vettorializzazione con potrace, video e audio con FFmpeg, PDF con pdf.js e pdf-lib, font con fonteditor-core, documenti con Chromium/mammoth/LibreOffice, ebook con Calibre), `src/main` (app Electron, gesto, selezione), `src/renderer` (menù circolare), `native/win` (gesto Tab + clic destro, lettura della selezione di Esplora file).
 
 ## Licenza
 

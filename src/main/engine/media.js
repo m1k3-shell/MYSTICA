@@ -4,12 +4,12 @@ const ff = require('./ffmpeg');
 const { LOSSY_AUDIO, AUDIO_OUT } = require('./formats');
 
 // Codec che ogni contenitore accetta senza ricodifica (copia del flusso = zero perdita).
-const COPY_V = { mp4: ['h264', 'hevc', 'mpeg4', 'av1'], m4v: ['h264', 'mpeg4'], mov: ['h264', 'hevc', 'mpeg4', 'prores', 'mjpeg'], mkv: '*', webm: ['vp8', 'vp9', 'av1'] };
-const COPY_A = { mp4: ['aac', 'mp3', 'ac3'], m4v: ['aac', 'ac3'], mov: ['aac', 'mp3', 'alac', 'ac3'], mkv: '*', webm: ['opus', 'vorbis'] };
+const COPY_V = { mp4: ['h264', 'hevc', 'mpeg4', 'av1'], ts: ['h264', 'hevc', 'mpeg2video'], m2ts: ['h264', 'hevc', 'mpeg2video'], f4v: ['h264'], m4v: ['h264', 'mpeg4'], mov: ['h264', 'hevc', 'mpeg4', 'prores', 'mjpeg'], mkv: '*', webm: ['vp8', 'vp9', 'av1'] };
+const COPY_A = { mp4: ['aac', 'mp3', 'ac3'], ts: ['aac', 'mp3', 'ac3', 'mp2'], m2ts: ['aac', 'mp3', 'ac3', 'mp2'], f4v: ['aac', 'mp3'], m4v: ['aac', 'ac3'], mov: ['aac', 'mp3', 'alac', 'ac3'], mkv: '*', webm: ['opus', 'vorbis'] };
 const can = (table, target, codec) => !!codec && (table[target] === '*' || (table[target] || []).includes(codec));
 
 // Estrazione audio senza ricodifica: codec sorgente → estensioni compatibili.
-const AUDIO_COPY = { aac: ['m4a', 'aac'], mp3: ['mp3'], opus: ['opus', 'ogg'], vorbis: ['ogg'], flac: ['flac'], ac3: ['ac3'], wmav2: ['wma'] };
+const AUDIO_COPY = { aac: ['m4a', 'aac'], mp3: ['mp3'], opus: ['opus', 'ogg'], vorbis: ['ogg', 'oga'], flac: ['flac', 'mka'], ac3: ['ac3'], wmav2: ['wma'], mp2: ['mp2'], alac: ['caf'] };
 
 function audioEncodeArgs(target, info = {}, kbps) {
   const hi = /s32|flt|dbl|s24/.test(info.sampleFmt || '');
@@ -24,6 +24,16 @@ function audioEncodeArgs(target, info = {}, kbps) {
     case 'opus': return ['-c:a', 'libopus', '-b:a', `${kbps || 192}k`];
     case 'wma': return ['-c:a', 'wmav2', '-b:a', `${kbps || 192}k`];
     case 'ac3': return ['-c:a', 'ac3', '-b:a', `${kbps || 448}k`];
+    case 'mp2': return ['-c:a', 'mp2', '-b:a', `${kbps || 320}k`];
+    case 'm4r': return ['-c:a', 'aac', '-b:a', `${kbps || 256}k`, '-f', 'ipod'];
+    case 'mka': return ['-c:a', 'flac', '-compression_level', '8'];
+    case 'caf': return ['-c:a', 'alac'];
+    case 'au': return ['-c:a', 'pcm_mulaw', '-ar', '8000', '-ac', '1'];
+    case 'wv': return ['-c:a', 'wavpack'];
+    case 'tta': return ['-c:a', 'tta'];
+    case 'w64': return ['-c:a', hi ? 'pcm_s24le' : 'pcm_s16le'];
+    case 'oga': return ['-c:a', 'libvorbis', '-q:a', '8', '-f', 'ogg'];
+    case 'spx': return ['-c:a', 'libspeex', '-ar', '32000', '-q:a', '10', '-f', 'ogg'];
     default: throw new Error(`Formato audio non supportato: ${target}`);
   }
 }
@@ -51,6 +61,17 @@ function videoEncodeArgs(target, info, quality) {
       return [...vf, '-c:v', 'wmv2', '-q:v', orig ? '2' : '4', '-c:a', 'wmav2', '-b:a', '192k'];
     case 'ogv':
       return [...vf, '-c:v', 'libtheora', '-q:v', orig ? '9' : '7', '-c:a', 'libvorbis', '-q:a', '6'];
+    case '3gp': case 'f4v': case 'ts': case 'm2ts':
+      return [...vf, '-c:v', 'libx264', '-preset', 'medium', '-crf', orig ? '17' : '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', target === '3gp' ? '128k' : '256k',
+        ...(target === '3gp' ? ['-ac', '2', '-f', '3gp'] : target === 'f4v' ? ['-f', 'f4v'] : ['-f', 'mpegts'])];
+    case 'mpg': case 'vob': {
+      // MPEG-2 accetta solo cadenze standard: si sceglie la più vicina.
+      const rates = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60];
+      const fps = rates.reduce((a, b) => (Math.abs(b - (info.fps || 25)) < Math.abs(a - (info.fps || 25)) ? b : a));
+      return ['-vf', `${scaleFilter(info, quality)},fps=${fps}`, '-c:v', 'mpeg2video', '-q:v', orig ? '2' : '4', '-pix_fmt', 'yuv420p', '-c:a', 'mp2', '-b:a', '256k', '-ar', '48000', '-f', target === 'vob' ? 'vob' : 'mpeg'];
+    }
+    case 'asf':
+      return [...vf, '-c:v', 'wmv2', '-q:v', orig ? '2' : '4', '-c:a', 'wmav2', '-b:a', '192k', '-f', 'asf'];
     default: throw new Error(`Formato video non supportato: ${target}`);
   }
 }
@@ -90,7 +111,7 @@ async function convert({ src, target, info, quality, category, work, ctx }) {
 
   if (category === 'audio' || isAudioTarget(target)) {
     const copy = (AUDIO_COPY[info.acodec] || []).includes(target) && category === 'video';
-    const fmt = target === 'aac' ? ['-f', 'adts'] : [];
+    const fmt = target === 'aac' ? ['-f', 'adts'] : target === 'm4r' && copy ? ['-f', 'ipod'] : target === 'oga' && copy ? ['-f', 'ogg'] : [];
     await run(['-vn', '-map', '0:a:0', '-map_metadata', '0', ...(copy ? ['-c:a', 'copy'] : audioEncodeArgs(target, info)), ...fmt]);
     return [{ tmp: out, ext: target }];
   }
@@ -111,7 +132,8 @@ async function convert({ src, target, info, quality, category, work, ctx }) {
     args = ['-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-c:v', 'copy',
       ...(info.vcodec === 'hevc' && (target === 'mp4' || target === 'mov') ? ['-tag:v', 'hvc1'] : []),
       ...(s.aCopy ? ['-c:a', 'copy'] : target === 'webm' ? ['-c:a', 'libopus', '-b:a', '192k'] : ['-c:a', 'aac', '-b:a', '256k']),
-      ...(['mp4', 'mov', 'm4v'].includes(target) ? ['-movflags', '+faststart'] : [])];
+      ...(['mp4', 'mov', 'm4v'].includes(target) ? ['-movflags', '+faststart'] : []),
+      ...(target === 'ts' || target === 'm2ts' ? ['-f', 'mpegts'] : target === 'f4v' ? ['-f', 'f4v'] : [])];
   } else {
     args = ['-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', ...videoEncodeArgs(target, info, quality)];
     if (s.aCopy && info.acodec && ['mp4', 'mov', 'mkv', 'm4v'].includes(target)) {

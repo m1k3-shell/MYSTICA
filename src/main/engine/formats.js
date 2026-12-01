@@ -1,33 +1,51 @@
 'use strict';
 // Registro dei formati supportati e dei bersagli proposti per ogni categoria.
 
-const ALIAS = { jpeg: 'jpg', jfif: 'jpg', jpe: 'jpg', tif: 'tiff', htm: 'html', markdown: 'md', yml: 'yaml', heif: 'heic', aif: 'aiff', mpeg: 'mpg', text: 'txt', log: 'txt' };
+const ALIAS = { jpeg: 'jpg', tif: 'tiff', htm: 'html', markdown: 'md', yml: 'yaml', aif: 'aiff', mpeg: 'mpg', text: 'txt', log: 'txt', jbig: 'jbg', pict: 'pct', sixel: 'six' };
+
+// JPEG con un'altra estensione: stessi dati, cambia solo il nome.
+const JPEG_ALIASES = ['jfif', 'jpe', 'jif', 'jfi'];
+// Formati scritti con ImageMagick (WASM).
+const MAGICK_OUT = ['psd', 'dds', 'cur', 'hdr', 'exr', 'jp2', 'jxl', 'qoi', 'pcx', 'ppm', 'pgm', 'pbm', 'pnm', 'pam', 'pfm', 'wbmp', 'xpm', 'xbm', 'sgi', 'ras', 'sun', 'rgb', 'rgba', 'rgbo', 'yuv', 'uyvy',
+  'map', 'pal', 'pdb', 'picon', 'g3', 'g4', 'fax', 'jps', 'pct', 'pcd', 'otb', 'pgx', 'six', 'fts', 'mng', 'viff', 'xv', 'mtv', 'rgf', 'ipl', 'vips', 'hrz', 'palm'];
+const BILEVEL = ['wbmp', 'xbm', 'pbm', 'g3', 'g4', 'fax', 'otb', 'rgf'];
+const RAW_PIXELS = ['rgb', 'rgba', 'rgbo', 'yuv', 'uyvy', 'map', 'pal'];
+const LIMITED = ['rgf', 'hrz', 'palm', 'picon', 'pcd', 'pdb', 'mtv', 'ipl', 'six', 'xpm', 'pcx', 'cur'];
 
 const SETS = {
-  image: ['jpg', 'png', 'webp', 'avif', 'gif', 'tiff', 'bmp', 'ico', 'svg', 'heic', 'tga', 'psd', 'jp2', 'dds', 'ppm', 'pgm', 'pbm', 'exr', 'hdr', 'cur', 'pcx', 'xbm', 'sgi', 'qoi'],
-  video: ['mp4', 'mov', 'mkv', 'webm', 'avi', 'wmv', 'flv', 'm4v', 'mpg', '3gp', '3g2', 'ts', 'mts', 'm2ts', 'ogv', 'vob', 'f4v', 'mxf', 'asf', 'divx', 'rm', 'rmvb'],
-  audio: ['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'opus', 'wma', 'aiff', 'amr', 'ac3', 'mka', 'caf', 'ape', 'wv', 'oga', 'm4b', 'mp2', 'au', 'weba'],
+  image: ['jpg', 'png', 'webp', 'avif', 'gif', 'tiff', 'bmp', 'ico', 'svg', 'heic', 'heif', 'tga', ...JPEG_ALIASES, ...MAGICK_OUT, 'xcf', 'xwd', 'pix', 'dib', 'dpx', 'cin', 'jng', 'pcc', 'psb', 'svgz', 'fits', 'fit', 'wpg', 'tim', 'miff'],
+  video: ['mp4', 'mov', 'mkv', 'webm', 'avi', 'wmv', 'flv', 'm4v', 'mpg', '3gp', '3g2', 'ts', 'mts', 'm2ts', 'ogv', 'vob', 'f4v', 'mxf', 'asf', 'divx', 'rm', 'rmvb', 'm2v', 'mjpeg', 'dv', 'swf', 'wtv', 'mpe', 'm1v'],
+  audio: ['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'opus', 'wma', 'aiff', 'amr', 'ac3', 'mka', 'caf', 'ape', 'wv', 'oga', 'm4b', 'm4r', 'mp2', 'au', 'weba', 'tta', 'w64', 'spx', 'dts', 'eac3', 'gsm', 'voc', 'ra', 'mid'],
   text: ['txt', 'md', 'html'],
-  word: ['docx', 'doc', 'odt', 'rtf'],
-  epub: ['epub'],
-  pdf: ['pdf'],
-  sheet: ['xlsx', 'xls', 'ods'],
-  slides: ['pptx', 'ppt', 'odp'],
+  word: ['docx', 'doc', 'odt', 'rtf', 'docm', 'dot', 'dotx', 'dotm', 'ott', 'fodt', 'sxw', 'wps', 'abw', 'pages'],
+  ebook: ['epub', 'fb2', 'mobi', 'azw3', 'azw', 'lrf', 'pdb', 'rb', 'snb', 'tcr', 'lit', 'htmlz', 'txtz'],
+  pdf: ['pdf', 'ai'],
+  sheet: ['xlsx', 'xls', 'ods', 'fods', 'xlsm', 'numbers'],
+  slides: ['pptx', 'ppt', 'odp', 'pps', 'ppsx', 'fodp', 'key'],
   data: ['json', 'yaml', 'csv', 'tsv'],
+  font: ['ttf', 'otf', 'woff', 'woff2', 'eot'],
 };
+// pdb è sia un'immagine Palm sia un ebook: come sorgente lo trattiamo da ebook.
+SETS.image = SETS.image.filter((e) => e !== 'pdb');
 
-const IMAGE_OUT = ['jpg', 'png', 'webp', 'pdf', 'avif', 'gif', 'tiff', 'ico', 'bmp', 'tga'];
-const VIDEO_OUT = ['mp4', 'mov', 'webm', 'mkv', 'gif', 'avi', 'wmv', 'flv', 'm4v', 'ogv'];
-const AUDIO_OUT = ['mp3', 'wav', 'flac', 'm4a', 'ogg', 'opus', 'aac', 'aiff', 'wma', 'ac3'];
-const DOC_OUT = ['pdf', 'docx', 'html', 'md', 'txt', 'epub', 'odt', 'rtf'];
-const PDF_OUT_IMG = ['jpg', 'png', 'webp', 'tiff'];
-const PDF_OUT_DOC = ['docx', 'txt', 'html', 'md'];
-const SHEET_OUT = ['pdf', 'xlsx', 'csv', 'ods', 'html'];
-const SLIDES_OUT = ['pdf', 'pptx', 'odp'];
+const IMAGE_COMMON = ['jpg', 'png', 'webp', 'pdf', 'avif', 'gif', 'tiff', 'ico', 'bmp', 'heic', 'tga', 'psd', 'svg'];
+const IMAGE_OUT = ['jpg', 'png', 'webp', 'avif', 'gif', 'tiff', 'bmp', 'ico', 'tga', ...JPEG_ALIASES, ...MAGICK_OUT];
+const VECTOR_OUT = ['svg', 'eps', 'ps', 'ai', 'emf', 'wmf', 'plt'];
+const CAD_OUT = ['dxf'];
+const VIDEO_OUT = ['mp4', 'mov', 'webm', 'mkv', 'avi', 'wmv', 'flv', 'm4v', 'ogv', 'mpg', '3gp', 'ts', 'm2ts', 'vob', 'asf', 'f4v'];
+const AUDIO_OUT = ['mp3', 'wav', 'flac', 'm4a', 'ogg', 'opus', 'aac', 'aiff', 'wma', 'ac3', 'mp2', 'm4r', 'mka', 'caf', 'au', 'wv', 'tta', 'w64', 'oga', 'spx'];
+const DOC_OUT = ['pdf', 'docx', 'html', 'md', 'txt', 'odt', 'rtf', 'doc', 'docm', 'dotx', 'dot', 'ott', 'fodt', 'sxw'];
+const EBOOK_OUT = ['epub', 'fb2', 'mobi', 'azw3', 'lrf', 'pdb', 'rb', 'snb', 'tcr'];
+const CALIBRE_ONLY = ['mobi', 'azw3', 'azw', 'lrf', 'pdb', 'rb', 'snb', 'tcr', 'lit', 'htmlz', 'txtz'];
+const INKSCAPE_ONLY = ['emf', 'wmf', 'plt'];
+const PAGE_IMAGES = ['jpg', 'png', 'webp', 'tiff'];
+const SHEET_OUT = ['pdf', 'xlsx', 'csv', 'ods', 'html', 'xls', 'fods'];
+const SLIDES_OUT = ['pdf', 'pptx', 'odp', 'ppt', 'ppsx', 'fodp'];
 const DATA_OUT = ['json', 'yaml', 'csv', 'tsv', 'xlsx', 'pdf'];
+const FONT_OUT = ['ttf', 'woff', 'woff2', 'eot', 'svg'];
 
-const LOSSY_IMAGE = ['jpg', 'heic'];
-const LOSSY_AUDIO = ['mp3', 'm4a', 'aac', 'ogg', 'opus', 'wma', 'ac3', 'amr', 'oga', 'm4b', 'mp2', 'weba'];
+const LOSSY_IMAGE = ['jpg', 'heic', 'heif', ...JPEG_ALIASES];
+const LOSSY_AUDIO = ['mp3', 'm4a', 'aac', 'ogg', 'opus', 'wma', 'ac3', 'amr', 'oga', 'm4b', 'm4r', 'mp2', 'weba', 'spx', 'au'];
 const COMPRESSIBLE_IMAGE = ['jpg', 'png', 'webp', 'avif', 'tiff'];
 const COMPRESSIBLE_AUDIO = ['mp3', 'm4a', 'ogg', 'opus', 'aac'];
 
@@ -48,16 +66,26 @@ function targetsFor(ext, info = {}) {
   const cat = categoryOf(e);
   const not = (l) => l.filter((x) => x !== e);
   const out = { category: cat, main: [], groups: [], compress: null, social: false, zip: true, qualities: null };
+  const g = (id, items) => { if (items.length) out.groups.push({ id, items }); };
 
   switch (cat) {
-    case 'image':
-      out.groups.push({ id: 'image', items: not(IMAGE_OUT).filter((x) => x !== 'pdf') }, { id: 'document', items: ['pdf'] });
-      out.social = true;
-      if (COMPRESSIBLE_IMAGE.includes(e)) out.compress = e === 'png' || e === 'tiff' ? (e === 'tiff' ? ['lossless'] : ['lossless', 'balanced', 'max']) : ['light', 'balanced', 'max'];
-      out.main = [...not(IMAGE_OUT).slice(0, out.compress ? 5 : 6), 'social', ...(out.compress ? ['compress'] : [])];
+    case 'image': {
+      const common = not(IMAGE_COMMON).filter((x) => !['pdf', 'svg', 'heic'].includes(x));
+      g('image', common);
+      g('imageMore', not(IMAGE_OUT).filter((x) => !common.includes(x)));
+      g('vector', not(VECTOR_OUT));
+      g('cad', CAD_OUT);
+      g('document', ['pdf', 'docx', 'odt', 'rtf', 'doc', 'html']);
+      g('ebook', ['epub', 'fb2']);
+      out.social = e !== 'svg' || true;
+      if (COMPRESSIBLE_IMAGE.includes(e)) out.compress = e === 'tiff' ? ['lossless'] : e === 'png' ? ['lossless', 'balanced', 'max'] : ['light', 'balanced', 'max'];
+      out.main = [...not(['jpg', 'png', 'webp', 'pdf', 'avif', 'gif']).slice(0, out.compress ? 5 : 6), 'social', ...(out.compress ? ['compress'] : [])];
       break;
+    }
     case 'video': {
-      out.groups.push({ id: 'video', items: not(VIDEO_OUT).filter((x) => x !== 'gif') }, { id: 'animation', items: ['gif'] }, { id: 'audio', items: AUDIO_OUT });
+      g('video', not(VIDEO_OUT));
+      g('animation', ['gif']);
+      g('audio', AUDIO_OUT);
       out.compress = ['light', 'balanced', 'max'];
       out.main = [...not(['mp4', 'mov', 'webm', 'mkv', 'gif', 'mp3', 'avi']).slice(0, 6), 'compress'];
       const short = Math.min(info.width || 0, info.height || 0);
@@ -65,31 +93,41 @@ function targetsFor(ext, info = {}) {
       break;
     }
     case 'audio':
-      out.groups.push({ id: 'audio', items: not(AUDIO_OUT) });
+      g('audio', not(AUDIO_OUT));
       if (COMPRESSIBLE_AUDIO.includes(e)) out.compress = ['light', 'balanced', 'max'];
-      out.main = [...not(AUDIO_OUT).slice(0, out.compress ? 6 : 7), ...(out.compress ? ['compress'] : [])];
+      out.main = [...not(['mp3', 'wav', 'flac', 'm4a', 'ogg', 'opus', 'aac']).slice(0, out.compress ? 6 : 7), ...(out.compress ? ['compress'] : [])];
       break;
     case 'text':
     case 'word':
-    case 'epub':
-      out.groups.push({ id: 'document', items: not(DOC_OUT) });
-      out.main = [...not(DOC_OUT).slice(0, 6), 'zip'];
+    case 'ebook':
+      g('document', not(DOC_OUT));
+      g('ebook', not(EBOOK_OUT));
+      g('image', PAGE_IMAGES);
+      out.main = [...not(['pdf', 'docx', 'epub', 'html', 'md', 'txt', 'odt']).slice(0, 6), 'zip'];
       break;
     case 'pdf':
-      out.groups.push({ id: 'image', items: PDF_OUT_IMG }, { id: 'document', items: PDF_OUT_DOC });
-      out.main = ['jpg', 'png', 'docx', 'txt', 'html', 'md', 'zip'];
+      g('image', PAGE_IMAGES);
+      g('document', ['docx', 'txt', 'html', 'md', 'odt', 'rtf']);
+      g('ebook', ['epub', 'fb2']);
+      out.main = ['jpg', 'png', 'docx', 'txt', 'html', 'epub', 'zip'];
       break;
     case 'sheet':
-      out.groups.push({ id: 'sheet', items: not(SHEET_OUT) });
-      out.main = [...not(SHEET_OUT), 'zip'];
+      g('sheet', not(SHEET_OUT));
+      g('image', PAGE_IMAGES);
+      out.main = [...not(['pdf', 'xlsx', 'csv', 'ods', 'html', 'xls']).slice(0, 6), 'zip'];
       break;
     case 'slides':
-      out.groups.push({ id: 'slides', items: not(SLIDES_OUT) });
-      out.main = [...not(SLIDES_OUT), 'zip'];
+      g('slides', not(SLIDES_OUT));
+      g('image', PAGE_IMAGES);
+      out.main = [...not(['pdf', 'pptx', 'odp', 'ppt', 'jpg', 'png']).slice(0, 6), 'zip'];
       break;
     case 'data':
-      out.groups.push({ id: 'data', items: not(DATA_OUT) });
+      g('data', not(DATA_OUT));
       out.main = [...not(DATA_OUT), 'zip'];
+      break;
+    case 'font':
+      g('font', not(FONT_OUT));
+      out.main = [...not(FONT_OUT), 'zip'];
       break;
     default:
       out.main = ['zip'];
@@ -99,6 +137,7 @@ function targetsFor(ext, info = {}) {
 }
 
 module.exports = {
-  normExt, categoryOf, targetsFor, SETS, IMAGE_OUT, VIDEO_OUT, AUDIO_OUT, DOC_OUT,
+  normExt, categoryOf, targetsFor, SETS, IMAGE_OUT, VIDEO_OUT, AUDIO_OUT, DOC_OUT, EBOOK_OUT, VECTOR_OUT, FONT_OUT, PAGE_IMAGES,
+  JPEG_ALIASES, MAGICK_OUT, BILEVEL, RAW_PIXELS, LIMITED, CALIBRE_ONLY, INKSCAPE_ONLY,
   LOSSY_IMAGE, LOSSY_AUDIO, COMPRESSIBLE_IMAGE, COMPRESSIBLE_AUDIO,
 };

@@ -8,6 +8,8 @@ const ff = require('./ffmpeg');
 const image = require('./image');
 const media = require('./media');
 const docs = require('./docs');
+const fonts = require('./fonts');
+const tools = require('./tools');
 const { GROUPS: SOCIAL_GROUPS } = require('./social');
 
 const extOf = (file) => normExt(path.extname(file));
@@ -47,12 +49,13 @@ async function inspect(files) {
     };
     if (!targets.compress) targets.main = targets.main.filter((t) => t !== 'compress');
   } else targets = { category: 'mixed', main: ['zip', 'plus'], groups: [], compress: null, social: false, zip: true, qualities: null };
-  return { items, targets, social: targets.social ? SOCIAL_GROUPS : null, libreOffice: docs.hasLO() };
+  return { items, targets, social: targets.social ? SOCIAL_GROUPS : null, tools: { libreoffice: !!tools.find('libreoffice'), calibre: !!tools.find('calibre'), inkscape: !!tools.find('inkscape') } };
 }
 
 function engineFor(category) {
   if (category === 'image') return image;
   if (isMedia(category)) return media;
+  if (category === 'font') return fonts;
   return docs;
 }
 
@@ -148,4 +151,6 @@ async function run(job, ctx = {}) {
   return { outputs, skipped };
 }
 
-module.exports = { inspect, plan, run, setHtmlToPdf: docs.setHtmlToPdf, hasLO: docs.hasLO, SOCIAL_GROUPS };
+function setHtmlToPdf(fn) { docs.setHtmlToPdf(fn); image.setHtmlToPdf(fn); }
+
+module.exports = { inspect, plan, run, setHtmlToPdf, hasLO: docs.hasLO, SOCIAL_GROUPS, toolUrls: tools.URLS };

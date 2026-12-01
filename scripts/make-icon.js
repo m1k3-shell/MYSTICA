@@ -15,23 +15,23 @@ let wedges = '';
 for (let i = 0; i < N; i++) {
   const a1 = i * 360 / N + GAP / 2 - 360 / N / 2; const a2 = (i + 1) * 360 / N - GAP / 2 - 360 / N / 2;
   const hot = i === 1;
-  wedges += `<path d="${wedge(215, 365, a1, a2)}" fill="${hot ? 'url(#hot)' : 'url(#glass)'}" stroke="${hot ? '#C8FF1A' : 'rgba(58,31,53,.0)'}" stroke-width="${hot ? 5 : 3}" ${hot ? 'filter="url(#glow)"' : ''}/>`;
+  wedges += `<path d="${wedge(215, 365, a1, a2)}" fill="${hot ? 'url(#hot)' : 'url(#glass)'}" stroke="${hot ? '#00DDE8' : 'rgba(90,53,36,.0)'}" stroke-width="${hot ? 5 : 3}" ${hot ? 'filter="url(#glow)"' : ''}/>`;
 }
 // stella a quattro punte al centro
 const star = (r, k) => { let d = ''; for (let i = 0; i < 8; i++) { const [x, y] = pt(i % 2 ? r * k : r, i * 45); d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; } return d + 'Z'; };
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4e2c47"/><stop offset=".5" stop-color="#3A1F35"/><stop offset="1" stop-color="#2b1627"/></linearGradient>
-  <radialGradient id="aura" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#C8FF1A" stop-opacity=".16"/><stop offset="1" stop-color="#C8FF1A" stop-opacity="0"/></radialGradient>
-  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EEE4D1" stop-opacity=".95"/><stop offset="1" stop-color="#EEE4D1" stop-opacity=".78"/></linearGradient>
-  <linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8FF1A"/><stop offset="1" stop-color="#C8FF1A"/></linearGradient>
-  <linearGradient id="star" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8FF1A"/><stop offset="1" stop-color="#C8FF1A"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f4530"/><stop offset=".5" stop-color="#5A3524"/><stop offset="1" stop-color="#44271a"/></linearGradient>
+  <radialGradient id="aura" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#00DDE8" stop-opacity=".16"/><stop offset="1" stop-color="#00DDE8" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0E6D2" stop-opacity=".95"/><stop offset="1" stop-color="#F0E6D2" stop-opacity=".78"/></linearGradient>
+  <linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00DDE8"/><stop offset="1" stop-color="#00DDE8"/></linearGradient>
+  <linearGradient id="star" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00DDE8"/><stop offset="1" stop-color="#00DDE8"/></linearGradient>
   <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <rect x="40" y="40" width="944" height="944" rx="216" fill="url(#bg)"/>
-<rect x="43" y="43" width="938" height="938" rx="213" fill="none" stroke="rgba(238,228,209,.22)" stroke-width="6"/>
+<rect x="43" y="43" width="938" height="938" rx="213" fill="none" stroke="rgba(240,230,210,.22)" stroke-width="6"/>
 <circle cx="${C}" cy="${C}" r="440" fill="url(#aura)"/>
 ${wedges}
 <path d="${star(150, 0.3)}" fill="url(#star)" filter="url(#soft)"/>

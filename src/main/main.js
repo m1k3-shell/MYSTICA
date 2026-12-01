@@ -87,7 +87,7 @@ async function openMenu(files) {
   state = 'menu';
   win.webContents.send('mystica:open', {
     items: data.items.map((i) => ({ name: i.name, ext: i.ext, category: i.category, size: i.size, info: i.info })),
-    targets: data.targets, social: data.social, libreOffice: data.libreOffice, t: T, platform: process.platform,
+    targets: data.targets, social: data.social, tools: data.tools, t: T, platform: process.platform,
   });
   win.show(); win.focus();
   win.setAlwaysOnTop(true, 'screen-saver');
@@ -221,13 +221,13 @@ function registerIpc(refreshTray) {
   });
   ipcMain.on('mystica:reveal', (_e, p) => { if (typeof p === 'string' && fs.existsSync(p)) shell.showItemInFolder(p); hide(); });
   ipcMain.on('mystica:support', () => { shell.openExternal(KOFI_URL); hide(); });
-  ipcMain.on('mystica:libreoffice', () => { shell.openExternal('https://www.libreoffice.org/download/download-libreoffice/'); hide(); });
+  ipcMain.on('mystica:tool', (_e, tool) => { const url = engine.toolUrls[tool]; if (url) shell.openExternal(url); hide(); });
 }
 
 function describe(err) {
   const code = err && err.code;
   if (code === 'CANCELLED') return { code, message: T.cancelled };
-  if (code === 'NEED_LIBREOFFICE') return { code, message: T.needlo };
+  if (code === 'NEED_TOOL') return { code, message: T['need_' + err.tool] || T.error };
   if (code && T['e_' + code]) return { code, message: T['e_' + code] };
   return { code: code || 'ERROR', message: String((err && err.message) || err).slice(0, 400) };
 }

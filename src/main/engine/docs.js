@@ -2,46 +2,18 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
-const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 
 let htmlToPdfImpl = null; // fornito dal processo principale (Chromium → PDF)
 function setHtmlToPdf(fn) { htmlToPdfImpl = fn; }
 
-// ---------- LibreOffice ----------
-function libreOfficePath() {
-  const c = process.platform === 'win32'
-    ? [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs')].filter(Boolean).map((p) => path.join(p, 'LibreOffice', 'program', 'soffice.exe'))
-    : process.platform === 'darwin'
-      ? ['/Applications/LibreOffice.app/Contents/MacOS/soffice', path.join(process.env.HOME || '', 'Applications/LibreOffice.app/Contents/MacOS/soffice')]
-      : ['/usr/bin/soffice', '/usr/local/bin/soffice', '/snap/bin/libreoffice'];
-  return c.find((p) => fs.existsSync(p)) || null;
-}
-const hasLO = () => !!libreOfficePath();
-
-/** Converte con LibreOffice lavorando SEMPRE su una copia privata dell'originale. */
-async function lo(src, target, work, { infilter, signal } = {}) {
-  const soffice = libreOfficePath();
-  if (!soffice) { const e = new Error('NEED_LIBREOFFICE'); e.code = 'NEED_LIBREOFFICE'; throw e; }
-  const stage = await fsp.mkdtemp(path.join(work, 'lo-'));
-  const copy = path.join(stage, 'input' + path.extname(src).toLowerCase());
-  await fsp.copyFile(src, copy);
-  const outDir = path.join(stage, 'out');
-  await fsp.mkdir(outDir);
-  const args = ['--headless', '--norestore', '--nolockcheck', '--nodefault', `-env:UserInstallation=${pathToFileURL(path.join(stage, 'profile')).href}`,
-    ...(infilter ? [`--infilter=${infilter}`] : []), '--convert-to', target, '--outdir', outDir, copy];
-  await new Promise((resolve, reject) => {
-    const p = spawn(soffice, args, { windowsHide: true });
-    const timer = setTimeout(() => { p.kill(); reject(new Error('LibreOffice: tempo scaduto')); }, 240000);
-    const onAbort = () => p.kill();
-    if (signal) signal.addEventListener('abort', onAbort, { once: true });
-    p.on('error', (e) => { clearTimeout(timer); reject(e); });
-    p.on('close', () => { clearTimeout(timer); if (signal && signal.aborted) { const e = new Error('CANCELLED'); e.code = 'CANCELLED'; reject(e); } else resolve(); });
-  });
-  const made = (await fsp.readdir(outDir))[0];
-  if (!made) throw new Error('LibreOffice non è riuscito a convertire il file');
-  return path.join(outDir, made);
-}
+// ---------- strumenti esterni ----------
+const tools = require('./tools');
+const { PAGE_IMAGES, CALIBRE_ONLY } = require('./formats');
+const hasLO = () => !!tools.find('libreoffice');
+const libreOfficePath = () => tools.find('libreoffice');
+const lo = (src, target, work, opts) => tools.libreoffice(src, target, work, opts);
+const LO_DOC_OUT = ['odt', 'rtf', 'doc', 'docm', 'dotx', 'dot', 'ott', 'fodt', 'sxw'];
 
 // ---------- testo / HTML ----------
 function decodeText(buf) {
@@ -144,6 +116,52 @@ async function readEpub(src) {
   return body;
 }
 
+// ---------- FB2 ----------
+function htmlToFb2(html, title) {
+  const bins = [];
+  let s = bodyOf(html).replace(/<(script|style)[\s\S]*?<\/\1>/gi, '');
+  s = s.replace(/<img\b[^>]*?\bsrc="data:(image\/[a-z+]+);base64,([^"]+)"[^>]*>/gi, (_, mime, b64) => { const id = 'img' + (bins.length + 1); bins.push({ id, mime, b64 }); return '\n@@IMG:' + id + '@@\n'; });
+  s = s.replace(/<(b|strong)\b[^>]*>/gi, '[[S]]').replace(/<\/(b|strong)>/gi, '[[/S]]').replace(/<(i|em)\b[^>]*>/gi, '[[E]]').replace(/<\/(i|em)>/gi, '[[/E]]');
+  s = s.replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, (_, t) => '\n@@H:' + t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ') + '@@\n');
+  s = s.replace(/<br\s*\/?>/gi, '\n').replace(/<li[^>]*>/gi, '• ').replace(/<\/(p|div|li|tr|blockquote|pre|section|article|table|ul|ol)>/gi, '\n').replace(/<[^>]+>/g, '');
+  const mark = (t) => {
+    const bal = (a, b) => t.split(a).length === t.split(b).length;
+    let x = esc(decodeEntities(t));
+    x = bal('[[S]]', '[[/S]]') ? x.replace(/\[\[S\]\]/g, '<strong>').replace(/\[\[\/S\]\]/g, '</strong>') : x.replace(/\[\[\/?S\]\]/g, '');
+    x = bal('[[E]]', '[[/E]]') ? x.replace(/\[\[E\]\]/g, '<emphasis>').replace(/\[\[\/E\]\]/g, '</emphasis>') : x.replace(/\[\[\/?E\]\]/g, '');
+    return x;
+  };
+  const body = s.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => {
+    let m;
+    if ((m = /^@@H:(.*)@@$/.exec(l))) return '<subtitle>' + mark(m[1]) + '</subtitle>';
+    if ((m = /^@@IMG:(.*)@@$/.exec(l))) return '<image l:href="#' + m[1] + '"/>';
+    return '<p>' + mark(l) + '</p>';
+  }).join('\n');
+  const today = new Date().toISOString().slice(0, 10);
+  return '<?xml version="1.0" encoding="utf-8"?>\n<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">\n<description>\n'
+    + '<title-info><genre>nonfiction</genre><author><nickname>-</nickname></author><book-title>' + esc(title) + '</book-title><lang>und</lang></title-info>\n'
+    + '<document-info><author><nickname>MYSTICA</nickname></author><program-used>MYSTICA</program-used><date value="' + today + '">' + today + '</date><id>' + require('crypto').randomUUID() + '</id><version>1.0</version></document-info>\n'
+    + '</description>\n<body>\n<title><p>' + esc(title) + '</p></title>\n<section>\n' + (body || '<empty-line/>') + '\n</section>\n</body>\n'
+    + bins.map((b) => '<binary id="' + b.id + '" content-type="' + b.mime + '">' + b.b64 + '</binary>').join('\n') + '\n</FictionBook>\n';
+}
+async function readFb2(src) {
+  const xml = await readText(src);
+  const bins = {};
+  for (const m of xml.matchAll(/<binary\b([^>]*)>([\s\S]*?)<\/binary>/g)) {
+    const id = /\bid="([^"]+)"/.exec(m[1]); const type = /content-type="([^"]+)"/.exec(m[1]);
+    if (id) bins[id[1]] = 'data:' + (type ? type[1] : 'image/jpeg') + ';base64,' + m[2].replace(/\s+/g, '');
+  }
+  let b = (xml.match(/<body\b[^>]*>[\s\S]*?<\/body>/g) || []).join('\n');
+  b = b.replace(/<image\b[^>]*?href="#([^"]+)"[^>]*\/?>(<\/image>)?/g, (_, id) => (bins[id] ? '<p><img src="' + bins[id] + '"/></p>' : ''));
+  b = b.replace(/<title\b[^>]*>([\s\S]*?)<\/title>/g, (_, t) => '<h2>' + t.replace(/<\/p>\s*<p[^>]*>/g, ' — ').replace(/<\/?p[^>]*>/g, '') + '</h2>')
+    .replace(/<subtitle\b[^>]*>/g, '<h3>').replace(/<\/subtitle>/g, '</h3>')
+    .replace(/<emphasis>/g, '<em>').replace(/<\/emphasis>/g, '</em>').replace(/<empty-line\s*\/>/g, '<br>')
+    .replace(/<(cite|epigraph)\b[^>]*>/g, '<blockquote>').replace(/<\/(cite|epigraph)>/g, '</blockquote>')
+    .replace(/<v\b[^>]*>/g, '<p>').replace(/<\/v>/g, '</p>')
+    .replace(/<\/?(body|section|poem|stanza|text-author|annotation|a|style|strikethrough|sub|sup|code)\b[^>]*>/g, '');
+  return b;
+}
+
 // ---------- sorgente → HTML intermedio ----------
 async function toHtml(src, ext, work, ctx) {
   const title = path.basename(src, path.extname(src));
@@ -151,6 +169,8 @@ async function toHtml(src, ext, work, ctx) {
   if (ext === 'md') { const { marked } = require('marked'); return wrapHtml(marked.parse(await readText(src), { gfm: true }), title); }
   if (ext === 'html') return readText(src);
   if (ext === 'epub') return wrapHtml(await readEpub(src), title);
+  if (ext === 'fb2') return wrapHtml(await readFb2(src), title);
+  if (CALIBRE_ONLY.includes(ext)) return wrapHtml(await readEpub(await tools.calibre(src, 'epub', work, ctx)), title);
   let docx = src;
   if (ext !== 'docx') docx = await lo(src, 'docx', work, ctx);
   const mammoth = require('mammoth');
@@ -272,35 +292,89 @@ function tabular(data) {
 }
 
 // ---------- pianificazione ----------
-const NEEDLO = [{ id: 'needlo', fatal: true }];
+const need = (tool) => [{ id: 'need', fatal: true, params: { tool } }];
 
 function planConvert({ ext, target, category }) {
-  const LO = hasLO();
-  const w = [];
-  if (category === 'sheet' || category === 'slides') return LO ? (target === 'csv' ? [{ id: 'firstsheet' }] : []) : NEEDLO;
-  if (category === 'data') return ['xlsx', 'pdf'].includes(target) && !LO ? NEEDLO : [];
+  const LO = hasLO(); const CAL = !!tools.find('calibre');
+  const img = PAGE_IMAGES.includes(target);
+  if (category === 'sheet' || category === 'slides') {
+    if (!LO) return need('libreoffice');
+    if (target === 'csv') return [{ id: 'firstsheet' }];
+    return img && target === 'jpg' ? [{ id: 'lossy' }] : [];
+  }
+  if (category === 'data') return ['xlsx', 'pdf'].includes(target) && !LO ? need('libreoffice') : [];
   if (category === 'pdf') {
-    if (['jpg', 'png', 'webp', 'tiff'].includes(target)) return target === 'jpg' ? [{ id: 'lossy' }] : [];
+    if (img) return target === 'jpg' ? [{ id: 'lossy' }] : [];
+    if (CALIBRE_ONLY.includes(target) && !CAL) return need('calibre');
+    if (LO_DOC_OUT.includes(target) && !LO) return need('libreoffice');
     return [{ id: target === 'docx' && LO ? 'pdfdocx' : 'pdftext' }];
   }
-  const needsLoInput = category === 'word' && ext !== 'docx';
-  if (needsLoInput && !LO) return NEEDLO;
-  if (['odt', 'rtf'].includes(target) && !LO) return NEEDLO;
-  if (category === 'word') {
-    if (['docx', 'odt', 'rtf'].includes(target)) return LO ? [] : NEEDLO;
-    if (target === 'pdf') return LO ? [] : [{ id: 'nolo' }];
-    w.push({ id: target === 'txt' ? 'formatting' : 'layout' });
+  const w = [];
+  if ((CALIBRE_ONLY.includes(ext) || CALIBRE_ONLY.includes(target)) && !CAL) return need('calibre');
+  if (category === 'word' && ext !== 'docx' && !LO) return need('libreoffice');
+  if (LO_DOC_OUT.includes(target) && !LO) return need('libreoffice');
+  if (img) {
+    if (target === 'jpg') w.push({ id: 'lossy' });
+    if (category === 'word' && !LO) w.push({ id: 'nolo' });
     return w;
   }
+  if (category === 'word') {
+    if (target === 'docx' || LO_DOC_OUT.includes(target)) return [];
+    if (target === 'pdf') return LO ? [] : [{ id: 'nolo' }];
+    return [{ id: target === 'txt' ? 'formatting' : 'layout' }];
+  }
   if (target === 'txt' && ext !== 'md') w.push({ id: 'formatting' });
-  else if ((ext === 'html' || ext === 'epub') && target !== 'txt') w.push({ id: 'layout' });
+  else if ((ext === 'html' || category === 'ebook') && target !== 'txt') w.push({ id: 'layout' });
   return w;
+}
+
+/** Scrive un documento a partire dall'HTML intermedio. */
+async function htmlTo(html, target, { title, src, ext, work, ctx, out }) {
+  const done = [{ tmp: out, ext: target }];
+  switch (target) {
+    case 'pdf': await renderPdfFromHtml(html, src, work, out, ext === 'html'); break;
+    case 'html': await fsp.writeFile(out, html, 'utf8'); break;
+    case 'md': await fsp.writeFile(out, ext === 'txt' ? await readText(src) : htmlToMd(html), 'utf8'); break;
+    case 'txt': await fsp.writeFile(out, htmlToText(html), 'utf8'); break;
+    case 'epub': await writeEpub(html, title, out); break;
+    case 'fb2': await fsp.writeFile(out, htmlToFb2(html, title), 'utf8'); break;
+    case 'docx': await htmlToDocx(html, out); break;
+    default: {
+      if (LO_DOC_OUT.includes(target)) {
+        const stage = path.join(work, 'stage.docx');
+        await htmlToDocx(html, stage);
+        return [{ tmp: await lo(stage, target, work, ctx), ext: target }];
+      }
+      if (CALIBRE_ONLY.includes(target)) {
+        const stage = path.join(work, 'stage.epub');
+        await writeEpub(html, title, stage);
+        return [{ tmp: await tools.calibre(stage, target, work, ctx), ext: target }];
+      }
+      throw new Error(`Conversione non supportata: ${ext || ''} → ${target}`);
+    }
+  }
+  return done;
+}
+
+/** Un'immagine incorporata in un documento / ebook (usato dal motore immagini). */
+async function fromImage({ data, mime, width, height, title, target, work, ctx }) {
+  const w = Math.min(width || 600, 600); const h = Math.round((height || w) * (w / (width || w)));
+  const html = wrapHtml(`<p><img src="data:${mime};base64,${data.toString('base64')}" width="${w}" height="${h}" alt=""/></p>`, title);
+  return htmlTo(html, target, { title, src: null, ext: 'image', work, ctx, out: path.join(work, `out.${target}`) });
 }
 
 async function convert({ src, ext, target, category, work, ctx }) {
   const out = path.join(work, `out.${target}`);
   const done = [{ tmp: out, ext: target }];
   const title = path.basename(src, path.extname(src));
+
+  // Documento → immagini: passa da un PDF temporaneo, poi una immagine per pagina.
+  if (PAGE_IMAGES.includes(target) && category !== 'pdf') {
+    const pdf = path.join(work, 'pages.pdf');
+    if (category === 'sheet' || category === 'slides' || (category === 'word' && hasLO())) await fsp.copyFile(await lo(src, 'pdf', work, ctx), pdf);
+    else await renderPdfFromHtml(await toHtml(src, ext, work, ctx), src, work, pdf, ext === 'html');
+    return pdfToImages(pdf, target, work, ctx);
+  }
 
   if (category === 'sheet' || category === 'slides') return [{ tmp: await lo(src, target, work, ctx), ext: target }];
 
@@ -318,40 +392,23 @@ async function convert({ src, ext, target, category, work, ctx }) {
   }
 
   if (category === 'pdf') {
-    if (['jpg', 'png', 'webp', 'tiff'].includes(target)) return pdfToImages(src, target, work, ctx);
+    if (PAGE_IMAGES.includes(target)) return pdfToImages(src, target, work, ctx);
     if (target === 'docx' && hasLO()) return [{ tmp: await lo(src, 'docx:MS Word 2007 XML', work, { ...ctx, infilter: 'writer_pdf_import' }), ext: 'docx' }];
     const pages = await pdfPagesText(src);
     if (!pages.join('').trim()) { const e = new Error('PDF_NO_TEXT'); e.code = 'PDF_NO_TEXT'; throw e; }
-    if (target === 'txt') await fsp.writeFile(out, pages.join('\n\n') + '\n', 'utf8');
-    else if (target === 'md') await fsp.writeFile(out, pages.join('\n\n---\n\n') + '\n', 'utf8');
-    else {
-      const html = wrapHtml(pages.map((p) => `<section>${p.split(/\n{2,}/).map((b) => `<p>${esc(b).replace(/\n/g, '<br>')}</p>`).join('\n')}</section>`).join('\n<hr>\n'), title);
-      if (target === 'html') await fsp.writeFile(out, html, 'utf8'); else await htmlToDocx(html, out);
-    }
-    return done;
+    if (target === 'txt') { await fsp.writeFile(out, pages.join('\n\n') + '\n', 'utf8'); return done; }
+    if (target === 'md') { await fsp.writeFile(out, pages.join('\n\n---\n\n') + '\n', 'utf8'); return done; }
+    const html = wrapHtml(pages.map((p) => `<section>${p.split(/\n{2,}/).map((b) => `<p>${esc(b).replace(/\n/g, '<br>')}</p>`).join('\n')}</section>`).join('\n<hr>\n'), title);
+    return htmlTo(html, target, { title, src, ext: 'pdf', work, ctx, out });
   }
 
-  // Famiglia documenti di testo: txt, md, html, docx, doc, odt, rtf, epub
-  if (category === 'word' && hasLO() && ['pdf', 'docx', 'odt', 'rtf'].includes(target)) {
+  // Famiglia documenti di testo ed ebook
+  if (category === 'word' && hasLO() && ['pdf', 'docx', ...LO_DOC_OUT].includes(target)) {
     return [{ tmp: await lo(src, target, work, ctx), ext: target }]; // resa fedele
   }
+  if (ext === 'epub' && CALIBRE_ONLY.includes(target)) return [{ tmp: await tools.calibre(src, target, work, ctx), ext: target }];
   if (ext === 'md' && target === 'txt') { await fsp.writeFile(out, htmlToText(await toHtml(src, ext, work, ctx)), 'utf8'); return done; }
-  const html = await toHtml(src, ext, work, ctx);
-  switch (target) {
-    case 'pdf': await renderPdfFromHtml(html, src, work, out, ext === 'html'); break;
-    case 'html': await fsp.writeFile(out, html, 'utf8'); break;
-    case 'md': await fsp.writeFile(out, ext === 'txt' ? await readText(src) : htmlToMd(html), 'utf8'); break;
-    case 'txt': await fsp.writeFile(out, htmlToText(html), 'utf8'); break;
-    case 'epub': await writeEpub(html, title, out); break;
-    case 'docx': await htmlToDocx(html, out); break;
-    case 'odt': case 'rtf': {
-      const stage = path.join(work, 'stage.docx');
-      await htmlToDocx(html, stage);
-      return [{ tmp: await lo(stage, target, work, ctx), ext: target }];
-    }
-    default: throw new Error(`Conversione non supportata: ${ext} → ${target}`);
-  }
-  return done;
+  return htmlTo(await toHtml(src, ext, work, ctx), target, { title, src, ext, work, ctx, out });
 }
 
-module.exports = { setHtmlToPdf, planConvert, convert, hasLO, libreOfficePath };
+module.exports = { setHtmlToPdf, planConvert, convert, fromImage, hasLO, libreOfficePath };

@@ -3,7 +3,8 @@
 const api = window.mystica;
 const stage = document.getElementById('stage');
 const SVG = 'http://www.w3.org/2000/svg';
-const VIDEO_FORMATS = ['mp4', 'mov', 'webm', 'mkv', 'gif', 'avi', 'wmv', 'flv', 'm4v', 'ogv'];
+const VIDEO_FORMATS = ['mp4', 'mov', 'webm', 'mkv', 'gif', 'avi', 'wmv', 'flv', 'm4v', 'ogv', 'mpg', '3gp', 'ts', 'm2ts', 'vob', 'asf', 'f4v'];
+const TOOL_NAMES = { libreoffice: 'LibreOffice', calibre: 'Calibre', inkscape: 'Inkscape' };
 
 let S = null;        // sessione: { items, targets, social, t }
 let view = 'none';   // radial | quality | panel | warn | busy | done
@@ -52,8 +53,8 @@ const GLYPHS = {
 };
 function defs() {
   return s('defs', {},
-    s('linearGradient', { id: 'hot', x1: 0, y1: 0, x2: 1, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#C8FF1A' }), s('stop', { offset: 1, 'stop-color': '#C8FF1A' })),
-    s('linearGradient', { id: 'prog', x1: 0, y1: 0, x2: 1, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#C8FF1A' }), s('stop', { offset: 1, 'stop-color': '#C8FF1A' })));
+    s('linearGradient', { id: 'hot', x1: 0, y1: 0, x2: 1, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#00DDE8' }), s('stop', { offset: 1, 'stop-color': '#00DDE8' })),
+    s('linearGradient', { id: 'prog', x1: 0, y1: 0, x2: 1, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#00DDE8' }), s('stop', { offset: 1, 'stop-color': '#00DDE8' })));
 }
 /** items: [{ label, glyph?, special?, onPick }] — hub: elemento centrale */
 function radial(items, hub, extra) {
@@ -122,7 +123,7 @@ function showPanel(focus) {
     secs.push(sec(t('chooseQuality'), h('div', { class: 'chips' }, T.qualities.map((q) => chip(qLabel(q), null, () => { quality = String(q); showPanel(); }, String(q) === String(quality))))));
   }
   for (const g of T.groups) {
-    secs.push(sec(t('g_' + g.id), h('div', { class: 'chips' }, g.items.map((f) => chip(f.toUpperCase(), null, () => start({ action: 'convert', target: f, quality: VIDEO_FORMATS.includes(f) ? quality : 'original' }))))));
+    secs.push(sec(t('g_' + g.id), h('div', { class: 'chips' + (g.items.length > 14 ? ' dense' : '') }, g.items.map((f) => chip(f.toUpperCase(), null, () => start({ action: 'convert', target: f, quality: T.category === 'video' && VIDEO_FORMATS.includes(f) ? quality : 'original' }))))));
   }
   if (T.compress) secs.push(sec(t('compress'), h('div', { class: 'chips' }, T.compress.map((lv) => chip(t('lv_' + lv), t('lvd_' + lv), () => start({ action: 'compress', level: lv }))))));
   let socialSec = null;
@@ -149,7 +150,7 @@ async function start(job) {
   if (plan.error) return showResult({ ok: false, message: plan.error.message });
   const warns = plan.warnings || [];
   const fatal = warns.find((w) => w.fatal);
-  if (fatal && fatal.id === 'needlo') return showNeedLO();
+  if (fatal && fatal.id === 'need') return showNeed(fatal.params.tool);
   if (fatal) return showResult({ ok: false, message: t('w_' + fatal.id) });
   if (!warns.length) return run(job);
 
@@ -205,9 +206,10 @@ function showResult(res) {
   show(c, 'done');
 }
 
-function showNeedLO() {
-  show(card(h('h2', { text: t('needloTitle') }), h('p', { text: t('needlo') }),
-    h('div', { class: 'row' }, h('button', { class: 'btn', text: t('back'), onclick: () => showRadial() }), h('button', { class: 'btn primary', text: t('getLO'), onclick: () => api.libreOffice() }))), 'warn');
+function showNeed(tool) {
+  const name = TOOL_NAMES[tool] || tool;
+  show(card(h('h2', { text: t('needTitle', { tool: name }) }), h('p', { text: t('need_' + tool) }),
+    h('div', { class: 'row' }, h('button', { class: 'btn', text: t('back'), onclick: () => showRadial() }), h('button', { class: 'btn primary', text: t('getTool', { tool: name }), onclick: () => api.tool(tool) }))), 'warn');
 }
 
 // ---------- eventi globali ----------
