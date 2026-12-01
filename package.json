@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Convertitore universale di file con menù circolare: Alt + tasto destro tenuto premuto su un file.",
   "main": "src/main/main.js",
-  "author": "danielevanzetta-beep",
+  "author": "m1k3-shell",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
@@ -41,12 +41,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/danielevanzetta-beep/MYSTICA.git"
+    "url": "https://github.com/m1k3-shell/MYSTICA.git"
   },
   "build": {
     "appId": "com.mystica.converter",
     "productName": "MYSTICA",
-    "copyright": "Copyright © 2026 danielevanzetta-beep",
+    "copyright": "Copyright © 2026 m1k3-shell",
     "directories": {
       "output": "dist",
       "buildResources": "build"
