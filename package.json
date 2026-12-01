@@ -1,0 +1,124 @@
+{
+  "name": "mystica",
+  "productName": "MYSTICA",
+  "version": "1.0.0",
+  "description": "Convertitore universale di file con menù circolare: Alt + tasto destro tenuto premuto su un file.",
+  "main": "src/main/main.js",
+  "author": "danielevanzetta-beep",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/make-icon.js",
+    "helper": "node scripts/build-helper.js",
+    "test": "node scripts/test-engine.js",
+    "dist:win": "npm run helper && electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "ffmpeg-static": "^5.3.0",
+    "heic-decode": "^2.1.0",
+    "html-to-docx": "^2.0.0",
+    "js-yaml": "^5.5.0",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.0",
+    "marked": "^18.4.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "sharp": "^0.35.6",
+    "turndown": "^7.2.5",
+    "uiohook-napi": "^1.5.5",
+    "yazl": "^3.3.1"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true,
+    "uiohook-napi@1.5.5": true,
+    "electron@45.5.0": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/danielevanzetta-beep/MYSTICA.git"
+  },
+  "build": {
+    "appId": "com.mystica.converter",
+    "productName": "MYSTICA",
+    "copyright": "Copyright © 2026 danielevanzetta-beep",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/*.map",
+      "!node_modules/pdfjs-dist/legacy/web/**",
+      "!node_modules/pdfjs-dist/web/**",
+      "!node_modules/pdfjs-dist/build/**/*.min.mjs",
+      "!node_modules/pdfjs-dist/types/**",
+      "!node_modules/uiohook-napi/prebuilds/linux-*/**",
+      "!node_modules/uiohook-napi/libuiohook/**",
+      "!node_modules/uiohook-napi/build/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**",
+      "node_modules/sharp/**",
+      "node_modules/@img/**",
+      "node_modules/uiohook-napi/**",
+      "node_modules/@napi-rs/**",
+      "node_modules/pdfjs-dist/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "extraResources": [
+        {
+          "from": "resources/win",
+          "to": "win"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "MYSTICA-Setup-${version}.${ext}",
+      "shortcutName": "MYSTICA",
+      "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "MYSTICA-Portable-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "artifactName": "MYSTICA-${version}-mac-${arch}.${ext}",
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSAppleEventsUsageDescription": "MYSTICA legge i file selezionati nel Finder per convertirli."
+      },
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "npmRebuild": false
+  }
+}

@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows x64, os: windows-latest, flags: '--win --x64' }
+          - { name: macOS Apple Silicon, os: macos-latest, flags: '--mac --arm64' }
+          - { name: macOS Intel, os: macos-15-intel, flags: '--mac --x64' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Componente nativo (Windows)
+        if: runner.os == 'Windows'
+        run: npm run helper
+      - name: Prova del motore di conversione
+        run: npm test
+      - name: Pacchetto
+        run: npx electron-builder ${{ matrix.flags }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MYSTICA-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+          if-no-files-found: error
+      - name: Pubblica nella release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "MYSTICA $GITHUB_REF_NAME" --generate-notes || true
+          shopt -s nullglob
+          gh release upload "$GITHUB_REF_NAME" dist/*.exe dist/*.dmg --clobber

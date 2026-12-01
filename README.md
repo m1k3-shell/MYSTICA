@@ -1,0 +1,79 @@
+<p align="center"><img src="build/icon.png" width="140" alt="MYSTICA"></p>
+<h1 align="center">MYSTICA</h1>
+<p align="center"><b>Convertitore universale di file per Windows e macOS, con menù circolare.</b><br>
+Tieni premuto <kbd>Alt</kbd> + tasto destro su un file: scegli il formato, il file convertito compare nella stessa cartella.</p>
+
+<p align="center"><img src="docs/menu.png" width="420" alt="Menù circolare di MYSTICA"></p>
+
+## Come si usa
+
+1. Avvia MYSTICA: resta in silenzio nella barra di sistema (icona vicino all'orologio).
+2. In Esplora file (o sul Desktop) tieni premuto **Alt** e **tieni premuto il tasto destro** su un file per mezzo secondo.
+3. Compare il menù circolare con i formati principali. Puoi lasciare Alt e il mouse e cliccare la conversione che vuoi.
+   Lo spicchio **+** apre il pannello completo con tutti i formati, la compressione e i formati social.
+4. Il file convertito viene salvato **accanto all'originale**. Un clic in un punto qualsiasi dello schermo chiude MYSTICA.
+
+Scorciatoia alternativa: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> sul file selezionato (se non c'è nulla di selezionato si apre la scelta del file).
+Il clic destro normale — anche con Alt — continua a funzionare come sempre: MYSTICA interviene solo se lo tieni premuto.
+
+## Cosa converte
+
+| Tipo | In ingresso | In uscita |
+|---|---|---|
+| Immagini | JPG, PNG, WEBP, AVIF, GIF, TIFF, BMP, ICO, SVG, HEIC, TGA, PSD, JP2, DDS, EXR, HDR… | JPG, PNG, WEBP, AVIF, GIF, TIFF, BMP, ICO, TGA, PDF |
+| Video | MP4, MOV, MKV, WEBM, AVI, WMV, FLV, M4V, MPG, 3GP, TS, MTS, OGV, VOB… | MP4, MOV, MKV, WEBM, AVI, WMV, FLV, M4V, OGV, GIF + solo audio |
+| Audio | MP3, WAV, FLAC, M4A, AAC, OGG, OPUS, WMA, AIFF, AMR, AC3… | MP3, WAV, FLAC, M4A, AAC, OGG, OPUS, AIFF, WMA, AC3 |
+| Documenti | TXT, MD, HTML, DOCX, DOC¹, ODT¹, RTF¹, EPUB | PDF, DOCX, HTML, MD, TXT, EPUB, ODT¹, RTF¹ |
+| PDF | PDF | JPG, PNG, WEBP, TIFF (una per pagina), DOCX, TXT, HTML, MD |
+| Fogli e presentazioni¹ | XLSX, XLS, ODS, PPTX, PPT, ODP | PDF, XLSX, ODS, CSV, HTML, PPTX, ODP |
+| Dati | JSON, YAML, CSV, TSV | JSON, YAML, CSV, TSV, XLSX¹, PDF¹ |
+| Qualsiasi file | tutto | ZIP |
+
+¹ richiede [LibreOffice](https://www.libreoffice.org/) (gratuito): se è installato MYSTICA lo usa da solo, altrimenti te lo propone quando serve.
+
+**Compressione** — immagini (JPG, PNG, WEBP, AVIF, TIFF), video e audio, con livelli *Senza perdita / Leggera / Bilanciata / Massima*. Se il file compresso non risulta più leggero, MYSTICA non crea nulla e te lo dice.
+
+**Social** — ritaglio intelligente e ridimensionamento per foto profilo, copertine e post di Instagram, Facebook, X, LinkedIn, YouTube, TikTok, WhatsApp, Twitch, Pinterest e Discord.
+
+**Video** — dove possibile scegli la qualità (Originale, 2160p, 1440p, 1080p, 720p, 480p, 360p; mai superiore all'originale).
+
+## Qualità
+
+- Quando il formato lo consente la conversione è **senza perdita**: i video vengono *rimontati* senza ricodifica (es. MP4 → MOV/MKV), i JPEG vengono inseriti nei PDF senza ricompressione, PNG/TIFF/WEBP/AVIF lossless restano identici pixel per pixel.
+- Quando una ricodifica è inevitabile MYSTICA usa la massima qualità (JPEG 95 4:4:4, H.264 CRF 17, MP3 V0…), conserva profilo colore e metadati.
+- Se qualcosa **deve** andare perso (trasparenza, animazione, colori, risoluzione, impaginazione) compare un avviso che spiega cosa e puoi **accettare o rifiutare** prima che venga scritto qualsiasi file.
+
+## Il file originale non viene mai toccato
+
+1. L'originale è aperto solo in lettura e non viene mai passato a un motore come destinazione.
+2. Il risultato viene scritto in una cartella temporanea privata; LibreOffice lavora su una copia.
+3. Il file finito viene pubblicato nella cartella dell'originale con **creazione esclusiva**: se il nome esiste già diventa `nome (2).ext`. Nessun file esistente può essere sovrascritto.
+4. Prima e dopo ogni conversione viene confrontata l'impronta dell'originale (dimensione, data, SHA‑256).
+
+Tutto avviene **in locale**: nessun file viene caricato su Internet.
+
+## Installazione
+
+Scarica l'ultima versione dalla pagina [Releases](../../releases/latest):
+
+- **Windows** — `MYSTICA-Setup-x.y.z.exe` (installer) oppure `MYSTICA-Portable-x.y.z.exe`.
+  L'app non è firmata: al primo avvio SmartScreen può mostrare un avviso → *Ulteriori informazioni → Esegui comunque*.
+- **macOS** — `MYSTICA-x.y.z-mac-arm64.dmg` (Apple Silicon) o `-x64.dmg` (Intel).
+  L'app non è firmata con un certificato Apple: dopo averla copiata in Applicazioni esegui una volta `xattr -cr /Applications/MYSTICA.app`, poi concedi i permessi **Accessibilità** (per rilevare Alt + tasto destro) e **Automazione → Finder** (per leggere il file selezionato).
+  La versione macOS è compilata e il motore è verificato automaticamente, ma il gesto sul Finder è sperimentale: se il menù del Finder interferisce usa <kbd>⌥</kbd><kbd>⇧</kbd><kbd>M</kbd>.
+
+## Sviluppo
+
+```bash
+npm install
+npm run helper   # solo Windows: compila il componente nativo (native/win/helper.cs)
+npm start        # avvia l'app
+npm test         # prova il motore: ~65 conversioni + verifica che gli originali restino identici
+npm run dist:win # crea installer e versione portable in dist/
+```
+
+Struttura: `src/main/engine` (motore: immagini con libvips/sharp, video e audio con FFmpeg, PDF con pdf.js e pdf-lib, documenti con Chromium/mammoth/LibreOffice), `src/main` (app Electron, gesto, selezione), `src/renderer` (menù circolare), `native/win` (intercettazione di Alt + tasto destro e lettura della selezione di Esplora file).
+
+## Licenza
+
+MIT. Include FFmpeg (GPL/LGPL, binario separato), libvips, pdf.js e altri componenti open source con le rispettive licenze.
