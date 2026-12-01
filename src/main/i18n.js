@@ -2,6 +2,7 @@
 
 const it = {
   appTagline: 'Convertitore universale',
+  support: 'Sostieni', supportTip: 'Sostieni MYSTICA su Ko-fi',
   compress: 'Comprimi', social: 'Social', zip: 'ZIP', more: 'Altro',
   files: '{n} file selezionati',
   chooseQuality: 'Qualità', qOriginal: 'Originale',
@@ -56,6 +57,7 @@ const it = {
 
 const en = {
   appTagline: 'Universal converter',
+  support: 'Support', supportTip: 'Support MYSTICA on Ko-fi',
   compress: 'Compress', social: 'Social', zip: 'ZIP', more: 'More',
   files: '{n} files selected',
   chooseQuality: 'Quality', qOriginal: 'Original',

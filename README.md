@@ -3,6 +3,8 @@
 <p align="center"><b>Convertitore universale di file per Windows e macOS, con menù circolare.</b><br>
 Tieni premuto <kbd>Alt</kbd> + tasto destro su un file: scegli il formato, il file convertito compare nella stessa cartella.</p>
 
+<p align="center"><a href="https://ko-fi.com/P4P02BM5IS"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Sostieni MYSTICA su Ko-fi"></a></p>
+
 <p align="center"><img src="docs/menu.png" width="420" alt="Menù circolare di MYSTICA"></p>
 
 ## Come si usa
@@ -61,6 +63,12 @@ Scarica l'ultima versione dalla pagina [Releases](../../releases/latest):
 - **macOS** — `MYSTICA-x.y.z-mac-arm64.dmg` (Apple Silicon) o `-x64.dmg` (Intel).
   L'app non è firmata con un certificato Apple: dopo averla copiata in Applicazioni esegui una volta `xattr -cr /Applications/MYSTICA.app`, poi concedi i permessi **Accessibilità** (per rilevare Alt + tasto destro) e **Automazione → Finder** (per leggere il file selezionato).
   La versione macOS è compilata e il motore è verificato automaticamente, ma il gesto sul Finder è sperimentale: se il menù del Finder interferisce usa <kbd>⌥</kbd><kbd>⇧</kbd><kbd>M</kbd>.
+
+## Sostieni il progetto
+
+MYSTICA è gratuito e open source. Se ti è utile puoi offrirmi un caffè: dal piccolo pulsante **♥ Sostieni** nel menù circolare, dalla voce nella barra di sistema, oppure qui:
+
+[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/P4P02BM5IS)
 
 ## Sviluppo
 

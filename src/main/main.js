@@ -11,6 +11,7 @@ const WIN_W = 900; const WIN_H = 700;
 const HOLD_MS = 500;          // quanto tenere premuto ALT + tasto destro
 const MOVE_TOLERANCE = 14;    // px: oltre, è un trascinamento e non si apre il menù
 const SHORTCUT = 'Alt+Shift+M';
+const KOFI_URL = 'https://ko-fi.com/P4P02BM5IS';
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
 
@@ -146,6 +147,7 @@ function buildTray() {
     { type: 'separator' },
     { label: T.trayConvert, click: () => trigger(null, { useForeground: true, pickIfEmpty: true }).catch(() => {}) },
     { label: T.trayHelp, click: showHelp },
+    { label: '♥ ' + T.supportTip, click: () => shell.openExternal(KOFI_URL) },
     { type: 'separator' },
     { label: T.trayAutostart, type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (item) => { app.setLoginItemSettings({ openAtLogin: item.checked }); } },
     { label: T.trayResetWarnings, enabled: settings.muted.length > 0, click: () => { settings.muted = []; saveSettings(); refresh(); } },
@@ -207,6 +209,7 @@ function registerIpc(refreshTray) {
     saveSettings(); refreshTray();
   });
   ipcMain.on('mystica:reveal', (_e, p) => { if (typeof p === 'string' && fs.existsSync(p)) shell.showItemInFolder(p); hide(); });
+  ipcMain.on('mystica:support', () => { shell.openExternal(KOFI_URL); hide(); });
   ipcMain.on('mystica:libreoffice', () => { shell.openExternal('https://www.libreoffice.org/download/download-libreoffice/'); hide(); });
 }
 

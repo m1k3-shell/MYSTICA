@@ -1,7 +1,7 @@
 {
   "name": "mystica",
   "productName": "MYSTICA",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Convertitore universale di file con menù circolare: Alt + tasto destro tenuto premuto su un file.",
   "main": "src/main/main.js",
   "author": "m1k3-shell",

@@ -56,7 +56,7 @@ function defs() {
     s('linearGradient', { id: 'prog', x1: 0, y1: 0, x2: 1, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#38e1e8' }), s('stop', { offset: 1, 'stop-color': '#8f6bff' })));
 }
 /** items: [{ label, glyph?, special?, onPick }] — hub: elemento centrale */
-function radial(items, hub) {
+function radial(items, hub, extra) {
   const n = items.length; const step = 360 / n; const gap = n === 1 ? 0 : 3.2;
   const svg = s('svg', { viewBox: '0 0 460 460', width: 460, height: 460 }, defs());
   items.forEach((it, i) => {
@@ -74,7 +74,7 @@ function radial(items, hub) {
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') pick(e); });
     svg.append(g);
   });
-  return h('div', { class: 'radial', onclick: (e) => e.stopPropagation() }, svg, hub);
+  return h('div', { class: 'radial', onclick: (e) => e.stopPropagation() }, svg, hub, extra);
 }
 function fileHub() {
   return h('div', { class: 'hub' }, h('span', { class: 'ext', text: extBadge() }), h('span', { class: 'name', text: fileTitle() }), h('span', { class: 'meta', text: fileMeta() }));
@@ -95,7 +95,8 @@ function showRadial() {
     if (id === 'zip') return { label: 'ZIP', onPick: () => start({ action: 'zip' }) };
     return { label: id.toUpperCase(), onPick: () => pickTarget(id) };
   });
-  show(radial(items, fileHub()), 'radial');
+  const kofi = h('button', { class: 'kofi', title: t('supportTip'), onclick: (e) => { e.stopPropagation(); api.support(); } }, h('span', { class: 'heart', text: '♥' }), t('support'));
+  show(radial(items, fileHub(), kofi), 'radial');
 }
 
 function backHub(title, sub) {

@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('mystica', {
   cancel: () => ipcRenderer.send('mystica:cancel'),
   hover: (over) => ipcRenderer.send('mystica:hover', !!over),
   close: () => ipcRenderer.send('mystica:close'),
+  support: () => ipcRenderer.send('mystica:support'),
   fit: (big) => ipcRenderer.send('mystica:fit', !!big),
   mute: (ids) => ipcRenderer.send('mystica:mute', ids),
   reveal: (p) => ipcRenderer.send('mystica:reveal', p),
