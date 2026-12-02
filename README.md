@@ -1,7 +1,7 @@
 <p align="center"><img src="build/icon.png" width="140" alt="MYSTICA"></p>
 <h1 align="center">MYSTICA</h1>
 <p align="center"><b>Convertitore universale di file per Windows e macOS, con menù circolare.</b><br>
-Tieni premuto <kbd>Tab</kbd> e fai clic destro su un file: scegli il formato, il file convertito compare nella stessa cartella.</p>
+Clicca su un file per selezionarlo, poi tieni premuto <kbd>Tab</kbd> e fai clic destro: scegli il formato, il file convertito compare nella stessa cartella.</p>
 
 <p align="center"><a href="https://ko-fi.com/P4P02BM5IS"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Sostieni MYSTICA su Ko-fi"></a></p>
 
@@ -10,10 +10,11 @@ Tieni premuto <kbd>Tab</kbd> e fai clic destro su un file: scegli il formato, il
 ## Come si usa
 
 1. Avvia MYSTICA: resta in silenzio nella barra di sistema (icona vicino all'orologio).
-2. In Esplora file (o sul Desktop) **tieni premuto Tab e fai clic destro** su un file.
-3. Compare subito il menù circolare con i formati principali: puoi lasciare Tab e cliccare la conversione che vuoi.
+2. In Esplora file (o sul Desktop) **clicca sul file per selezionarlo**.
+3. Solo dopo, **tieni premuto Tab e fai clic destro** sul file selezionato.
+4. Compare subito il menù circolare con i formati principali: puoi lasciare Tab e cliccare la conversione che vuoi.
    Lo spicchio **+** apre il pannello completo con tutti i formati, la compressione e i formati social.
-4. Il file convertito viene salvato **accanto all'originale**. Un clic in un punto qualsiasi dello schermo (o <kbd>Esc</kbd>) chiude MYSTICA.
+5. Il file convertito viene salvato **accanto all'originale**. Un clic in un punto qualsiasi dello schermo (o <kbd>Esc</kbd>) chiude MYSTICA.
 
 Il gesto vale solo in Esplora file e sul Desktop. Il clic destro normale e il tasto Tab da solo continuano a funzionare come sempre; Alt+Tab, Ctrl+Tab e Shift+Tab non vengono toccati.
 Dal menù dell'icona nella barra di sistema puoi anche scegliere **Converti file…**. Chi preferisce la tastiera può impostare una scorciatoia in `%APPDATA%MYSTICAsettings.json` (es. `"shortcut": "Control+Shift+Space"`): sarà attiva solo con Esplora file o il Desktop in primo piano.
